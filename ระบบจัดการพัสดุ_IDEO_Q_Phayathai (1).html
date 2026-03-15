@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจัดการพัสดุ — ไอดีโอ คิว พญาไท</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f14;
+    --surface: #16161e;
+    --surface2: #1e1e2a;
+    --border: #2a2a3a;
+    --accent: #7c6bff;
+    --accent2: #ff6b9d;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --text3: #5555770;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans Thai', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .title { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .subtitle { font-size: 12px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+
+  .topbar-stats { display: flex; gap: 20px; align-items: center; }
+  .btn-history {
+    padding: 6px 14px;
+    background: rgba(124,107,255,0.15);
+    border: 1px solid rgba(124,107,255,0.35);
+    color: var(--accent);
+    border-radius: 8px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-history:hover { background: rgba(124,107,255,0.25); }
+  .stat-chip {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* MAIN LAYOUT */
+  .main { display: flex; height: calc(100vh - 60px); }
+
+  /* LEFT PANEL — ADD PARCEL */
+  .panel-left {
+    width: 340px;
+    min-width: 340px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-header h2 { font-size: 14px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* SEARCH */
+  .search-wrap { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .search-box { position: relative; }
+  .search-box input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px 10px 36px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text2); font-size: 14px;
+  }
+
+  /* ROOM PICKER RESULTS */
+  .room-results {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .room-results::-webkit-scrollbar { width: 4px; }
+  .room-results::-webkit-scrollbar-track { background: transparent; }
+  .room-results::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .room-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+  .room-item:hover { background: var(--surface2); }
+  .room-item.selected { background: rgba(124,107,255,0.12); border-color: rgba(124,107,255,0.4); }
+
+  .room-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 65px;
+  }
+  .room-name { font-size: 13px; color: var(--text); line-height: 1.3; flex: 1; }
+  .room-tel { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+
+  .no-results { padding: 24px; text-align: center; color: var(--text2); font-size: 13px; }
+
+  /* RIGHT PANEL */
+  .panel-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ADD FORM (top of right panel) */
+  .add-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .selected-room-card {
+    background: rgba(124,107,255,0.08);
+    border: 1px solid rgba(124,107,255,0.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .selected-room-card.empty {
+    background: var(--surface2);
+    border-color: var(--border);
+  }
+  .selected-room-icon { font-size: 24px; }
+  .selected-room-info { flex: 1; }
+  .selected-room-num { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; color: var(--accent); }
+  .selected-room-name { font-size: 14px; color: var(--text); margin-top: 2px; }
+  .selected-room-tel { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .form-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { resize: none; height: 60px; }
+  .form-group select option { background: #1e1e2a; }
+
+  .btn-add {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-add:hover { opacity: 0.9; }
+  .btn-add:active { transform: scale(0.98); }
+  .btn-add:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* PARCEL LIST */
+  .parcel-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .parcel-toolbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .parcel-toolbar h3 { font-size: 14px; font-weight: 600; flex: 1; }
+
+  .filter-btns { display: flex; gap: 6px; }
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .search-parcel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    outline: none;
+    width: 200px;
+    transition: border-color 0.2s;
+  }
+  .search-parcel:focus { border-color: var(--accent); }
+
+  .parcel-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 24px;
+  }
+  .parcel-list::-webkit-scrollbar { width: 4px; }
+  .parcel-list::-webkit-scrollbar-track { background: transparent; }
+  .parcel-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .parcel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: border-color 0.2s, transform 0.1s;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .parcel-card:hover { border-color: var(--accent); transform: translateX(2px); }
+  .parcel-card.received { opacity: 0.55; }
+
+  .parcel-status-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .status-waiting { background: rgba(251,191,36,0.15); }
+  .status-received { background: rgba(74,222,128,0.12); }
+
+  .parcel-info { flex: 1; min-width: 0; }
+  .parcel-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .parcel-room { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: var(--accent); }
+  .parcel-resident { font-size: 13px; color: var(--text); }
+  .parcel-meta { font-size: 12px; color: var(--text2); display: flex; gap: 12px; flex-wrap: wrap; }
+  .parcel-type-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(124,107,255,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(124,107,255,0.25);
+  }
+  .parcel-note { font-size: 12px; color: var(--text2); margin-top: 4px; font-style: italic; }
+
+  .parcel-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-confirm {
+    padding: 6px 14px;
+    background: rgba(74,222,128,0.15);
+    border: 1px solid rgba(74,222,128,0.3);
+    color: var(--green);
+    border-radius: 8px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-confirm:hover { background: rgba(74,222,128,0.25); }
+  .btn-confirm:disabled { opacity: 0.4; cursor: default; }
+
+  .btn-delete {
+    padding: 6px 10px;
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.25);
+    color: var(--red);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-delete:hover { background: rgba(248,113,113,0.2); }
+
+  .badge-received {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(74,222,128,0.1);
+    color: var(--green);
+    border: 1px solid rgba(74,222,128,0.2);
+  }
+  .badge-waiting {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(251,191,36,0.1);
+    color: var(--yellow);
+    border: 1px solid rgba(251,191,36,0.2);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text2);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 14px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    z-index: 999;
+    animation: toastIn 0.3s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .toast.success { border-color: rgba(74,222,128,0.4); }
+  .toast.error { border-color: rgba(248,113,113,0.4); }
+
+  /* CONFIRM MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 400px;
+    width: 90%;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal h3 { font-size: 18px; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+  .modal-room { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; color: var(--accent); display: block; margin-bottom: 4px; }
+  .modal-name { font-size: 16px; color: var(--text); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel {
+    flex: 1; padding: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 10px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--text2); color: var(--text); }
+  .btn-ok {
+    flex: 1; padding: 11px;
+    background: var(--green);
+    border: none;
+    color: #0f0f14;
+    border-radius: 10px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-ok:hover { opacity: 0.9; }
+
+  @media (max-width: 700px) {
+    .main { flex-direction: column; }
+    .panel-left { width: 100%; min-width: unset; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border); }
+    .topbar-stats { display: none; }
+  }
+
+  /* HISTORY MODAL */
+  .history-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 92vw;
+    max-width: 960px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    animation: modalIn 0.2s ease;
+    overflow: hidden;
+  }
+  .history-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .history-header h3 { font-size: 17px; font-weight: 700; flex: 1; }
+
+  .history-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .hist-filter-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 13px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .hist-filter-input:focus { border-color: var(--accent); }
+
+  .btn-export-csv {
+    padding: 7px 16px;
+    background: var(--green);
+    color: #0f0f14;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .btn-export-csv:hover { opacity: 0.85; }
+
+  .btn-close-hist {
+    width: 32px; height: 32px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .btn-close-hist:hover { border-color: var(--text); color: var(--text); }
+
+  .history-summary {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 20px; flex-wrap: wrap;
+    background: var(--surface2);
+  }
+  .sum-item { display: flex; flex-direction: column; gap: 2px; }
+  .sum-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; }
+  .sum-value { font-size: 22px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+
+  .history-table-wrap {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+  .history-table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+  .history-table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  table.hist-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 700px;
+  }
+  .hist-table thead th {
+    background: var(--surface2);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text2);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 1;
+    white-space: nowrap;
+  }
+  .hist-table thead th.sort-active { color: var(--accent); cursor: pointer; }
+  .hist-table thead th.sortable { cursor: pointer; user-select: none; }
+  .hist-table thead th.sortable:hover { color: var(--text); }
+  .hist-table tbody tr {
+    border-bottom: 1px solid rgba(42,42,58,0.7);
+    transition: background 0.12s;
+  }
+  .hist-table tbody tr:hover { background: rgba(124,107,255,0.05); }
+  .hist-table td {
+    padding: 9px 14px;
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .hist-table td.room-col {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .hist-table td.name-col { max-width: 180px; }
+  .hist-table td.time-col {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+  .hist-badge-received {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: rgba(74,222,128,0.1); color: var(--green);
+    border: 1px solid rgba(74,222,128,0.2);
+  }
+  .hist-badge-waiting {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: rgba(251,191,36,0.1); color: var(--yellow);
+    border: 1px solid rgba(251,191,36,0.2);
+  }
+  .hist-empty { padding: 40px; text-align: center; color: var(--text2); font-size: 14px; }
+  .hist-pagination {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+    font-size: 13px; color: var(--text2);
+  }
+  .page-btn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 6px;
+    font-family: 'Noto Sans Thai', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .page-btn:disabled { opacity: 0.35; cursor: default; }
+  .page-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* QR SCAN MODAL */
+  .qr-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 94vw;
+    max-width: 520px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    animation: modalIn 0.2s ease;
+    overflow: hidden;
+    position: relative;
+  }
+  .qr-header {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .qr-header h3 { font-size: 16px; font-weight: 700; flex: 1; }
+  .qr-body { flex: 1; overflow-y: auto; padding: 20px 22px; }
+  .qr-body::-webkit-scrollbar { width: 4px; }
+  .qr-body::-webkit-scrollbar-thumb { background: var(--border); }
+  .qr-cam-section { margin-bottom: 20px; }
+  .qr-cam-label { font-size: 12px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .qr-cam-box {
+    width: 100%; aspect-ratio: 4/3;
+    background: #000; border-radius: 12px; overflow: hidden;
+    position: relative; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qr-cam-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qr-cam-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .qr-cam-frame {
+    width: 200px; height: 200px;
+    border: 2px solid var(--green); border-radius: 8px;
+    box-shadow: 0 0 0 4000px rgba(0,0,0,0.45);
+    position: relative;
+  }
+  .qr-cam-frame::before, .qr-cam-frame::after { content: ''; position: absolute; width: 24px; height: 24px; border-color: var(--green); border-style: solid; }
+  .qr-cam-frame::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .qr-cam-frame::after  { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+  .qr-scan-line { position: absolute; left: 4px; right: 4px; height: 2px; background: linear-gradient(90deg, transparent, var(--green), transparent); animation: scanLine 2s ease-in-out infinite; top: 50%; }
+  @keyframes scanLine { 0% { top: 10%; } 50% { top: 88%; } 100% { top: 10%; } }
+  .qr-cam-placeholder { color: var(--text2); text-align: center; padding: 20px; font-size: 13px; line-height: 1.6; }
+  .qr-cam-placeholder .big-icon { font-size: 40px; margin-bottom: 10px; display: block; opacity: 0.5; }
+  .qr-cam-controls { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-cam { flex: 1; padding: 9px; border-radius: 9px; font-family: 'Noto Sans Thai', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s; }
+  .btn-cam-start { background: var(--accent); color: white; }
+  .btn-cam-stop  { background: var(--surface2); color: var(--text2); border: 1px solid var(--border) !important; }
+  .btn-cam:hover { opacity: 0.85; }
+  .qr-result-banner { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: var(--green); display: none; align-items: center; gap: 8px; }
+  .qr-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text2); font-size: 12px; }
+  .qr-divider::before, .qr-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .qr-form { display: flex; flex-direction: column; gap: 12px; }
+  .qr-form-row { display: flex; gap: 10px; }
+  .qr-form-group { flex: 1; display: flex; flex-direction: column; gap: 5px; position: relative; }
+  .qr-form-group label { font-size: 12px; color: var(--text2); font-weight: 600; }
+  .qr-form-group input, .qr-form-group select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Noto Sans Thai', sans-serif; font-size: 14px; padding: 10px 12px;
+    border-radius: 9px; outline: none; transition: border-color 0.2s; width: 100%;
+  }
+  .qr-form-group input:focus, .qr-form-group select:focus { border-color: var(--accent); }
+  .room-suggestions {
+    position: absolute; z-index: 50;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    max-height: 200px; overflow-y: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    width: 100%; top: 100%; left: 0; margin-top: 4px;
+  }
+  .room-suggestion-item { padding: 9px 12px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; transition: background 0.1s; }
+  .room-suggestion-item:hover { background: rgba(124,107,255,0.12); }
+  .sug-room { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--accent); min-width: 70px; }
+  .sug-name { color: var(--text2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qty-selector { display: flex; align-items: center; }
+  .qty-btn { width: 38px; height: 40px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; user-select: none; }
+  .qty-btn:first-child { border-radius: 9px 0 0 9px; border-right: none; }
+  .qty-btn:last-child  { border-radius: 0 9px 9px 0; border-left: none; }
+  .qty-btn:hover { background: var(--border); }
+  .qty-num { width: 52px; height: 40px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; text-align: center; outline: none; transition: border-color 0.2s; }
+  .qty-num:focus { border-color: var(--accent); }
+  .qr-resident-preview { background: rgba(124,107,255,0.08); border: 1px solid rgba(124,107,255,0.25); border-radius: 10px; padding: 12px 14px; align-items: center; gap: 10px; font-size: 13px; display: none; }
+  .qr-resident-preview.show { display: flex; }
+  .btn-qr-submit { width: 100%; padding: 13px; background: var(--green); color: #0f0f14; border: none; border-radius: 11px; font-family: 'Noto Sans Thai', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.15s, transform 0.1s; margin-top: 4px; }
+  .btn-qr-submit:hover { opacity: 0.9; }
+  .btn-qr-submit:active { transform: scale(0.98); }
+  .btn-qr-submit:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* QR Photo Attach */
+  .qr-photo-section { display: flex; flex-direction: column; gap: 8px; }
+  .qr-photo-label { font-size: 12px; color: var(--text2); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .qr-photo-label span { color: var(--text2); font-size: 11px; font-weight: 400; }
+  .qr-photo-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 72px; }
+  .qr-photo-thumb { width: 68px; height: 68px; border-radius: 8px; overflow: hidden; border: 2px solid var(--border); position: relative; flex-shrink: 0; cursor: pointer; transition: border-color 0.15s; }
+  .qr-photo-thumb:hover { border-color: var(--accent); }
+  .qr-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qr-photo-thumb .qr-del-btn { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(248,113,113,0.92); color: white; font-size: 10px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; }
+  .qr-photo-add-btn { width: 68px; height: 68px; flex-shrink: 0; border-radius: 8px; border: 2px dashed var(--border); background: var(--surface2); color: var(--text2); font-size: 24px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all 0.15s; }
+  .qr-photo-add-btn:hover { border-color: var(--green); color: var(--green); }
+  .qr-photo-add-btn small { font-size: 10px; font-family: 'Noto Sans Thai', sans-serif; line-height: 1.2; text-align: center; }
+  .qr-photo-cam-btn { flex: 1; min-width: 0; padding: 9px 8px; border-radius: 9px; font-family: 'Noto Sans Thai', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.3); color: var(--green); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; }
+  .qr-photo-cam-btn:hover { background: rgba(74,222,128,0.25); }
+  .qr-photo-upload-btn { flex: 1; min-width: 0; padding: 9px 8px; border-radius: 9px; font-family: 'Noto Sans Thai', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; }
+  .qr-photo-upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .qr-cam-live-box { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 10px; overflow: hidden; position: relative; border: 2px solid var(--border); display: none; }
+  .qr-cam-live-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qr-cam-live-controls { display: none; gap: 8px; }
+  .qr-snap-btn { flex: 2; padding: 10px; background: #fff; color: #0f0f14; border: none; border-radius: 9px; font-family: 'Noto Sans Thai', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.15s; }
+  .qr-snap-btn:hover { opacity: 0.88; }
+  .qr-close-cam-btn { flex: 1; padding: 10px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); border-radius: 9px; font-family: 'Noto Sans Thai', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+  .qr-close-cam-btn:hover { border-color: var(--red); color: var(--red); }
+  .qr-shutter { position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; transition: opacity 0.05s; }
+  .qr-shutter.flash { opacity: 0.8; }
+  .qr-success-overlay { position: absolute; inset: 0; background: rgba(15,15,20,0.93); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; border-radius: 20px; }
+  @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .qr-success-overlay .check { font-size: 64px; margin-bottom: 12px; animation: popIn 0.3s cubic-bezier(.175,.885,.32,1.275); }
+  .qr-success-overlay .ok-room { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 700; color: var(--green); }
+  .qr-success-overlay .ok-name { font-size: 16px; color: var(--text); margin-top: 4px; text-align: center; padding: 0 20px; }
+  .qr-success-overlay .ok-qty  { font-size: 14px; color: var(--text2); margin-top: 8px; }
+  .qr-success-overlay .btn-next { margin-top: 20px; padding: 10px 28px; background: var(--accent); color: white; border: none; border-radius: 10px; font-family: 'Noto Sans Thai', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  /* PHOTO MODAL */
+  .photo-modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    width: 96vw; max-width: 600px; max-height: 94vh;
+    display: flex; flex-direction: column; animation: modalIn 0.2s ease;
+    overflow: hidden; position: relative;
+  }
+  .photo-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .photo-header h3 { font-size: 16px; font-weight: 700; flex: 1; }
+  .photo-body { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .photo-body::-webkit-scrollbar { width: 4px; }
+  .photo-body::-webkit-scrollbar-thumb { background: var(--border); }
+  .photo-steps { display: flex; gap: 0; }
+  .photo-step { flex: 1; text-align: center; font-size: 12px; font-weight: 600; padding: 8px 4px; border-bottom: 2px solid var(--border); color: var(--text2); transition: all 0.2s; }
+  .photo-step.active { color: var(--yellow); border-color: var(--yellow); }
+  .photo-step.done   { color: var(--green);  border-color: var(--green); }
+  .photo-cam-wrap {
+    width: 100%; background: #000; border-radius: 14px; overflow: hidden; position: relative;
+    border: 2px solid var(--border); aspect-ratio: 4/3;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .photo-cam-wrap video, .photo-cam-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-cam-placeholder { color: var(--text2); text-align: center; padding: 24px; font-size: 13px; line-height: 1.7; }
+  .photo-cam-placeholder .big { font-size: 48px; display: block; margin-bottom: 8px; opacity: 0.5; }
+  .photo-guides { position: absolute; inset: 0; pointer-events: none; }
+  .photo-guides::before, .photo-guides::after, .photo-guide-br::before, .photo-guide-br::after { content: ''; position: absolute; width: 28px; height: 28px; border-color: var(--yellow); border-style: solid; }
+  .photo-guides::before { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .photo-guides::after  { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+  .photo-guide-br::before { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+  .photo-guide-br::after  { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+  .photo-label-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.82)); padding: 32px 16px 14px; display: none; }
+  .photo-label-overlay.show { display: block; }
+  .plo-room { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; color: #fff; }
+  .plo-name { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+  .plo-time { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 3px; }
+  .photo-controls { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-photo { flex: 1; padding: 10px 8px; border-radius: 10px; font-family: 'Noto Sans Thai', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-photo:active { transform: scale(0.97); }
+  .btn-photo-cam    { background: var(--yellow); color: #0f0f14; }
+  .btn-photo-upload { background: var(--surface2); color: var(--text); border: 1px solid var(--border) !important; }
+  .btn-photo-snap   { background: #fff; color: #0f0f14; font-size: 15px; }
+  .btn-photo-retake { background: var(--surface2); color: var(--text2); border: 1px solid var(--border) !important; }
+  .btn-photo-save   { background: var(--green); color: #0f0f14; font-size: 14px; }
+  .btn-photo:hover  { opacity: 0.88; }
+  .btn-photo:disabled { opacity: 0.35; cursor: not-allowed; }
+  .shutter-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; transition: opacity 0.05s; }
+  .shutter-flash.flash { opacity: 0.85; }
+  .pf-group { display: flex; flex-direction: column; gap: 5px; position: relative; }
+  .pf-label { font-size: 12px; color: var(--text2); font-weight: 600; }
+  .pf-input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'Noto Sans Thai', sans-serif; font-size: 14px; padding: 10px 12px; border-radius: 9px; outline: none; transition: border-color 0.2s; width: 100%; }
+  .pf-input:focus { border-color: var(--accent); }
+  .pf-input.matched { border-color: rgba(74,222,128,0.6); }
+  .pf-row { display: flex; gap: 10px; }
+  .photo-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; flex-shrink: 0; min-height: 80px; align-items: center; }
+  .photo-strip::-webkit-scrollbar { height: 3px; }
+  .photo-strip::-webkit-scrollbar-thumb { background: var(--border); }
+  .photo-thumb { width: 72px; height: 72px; flex-shrink: 0; border-radius: 8px; overflow: hidden; border: 2px solid var(--border); position: relative; cursor: pointer; transition: border-color 0.15s; }
+  .photo-thumb:hover { border-color: var(--accent); }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-thumb .del-btn { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(248,113,113,0.9); color: white; font-size: 10px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .photo-add-btn { width: 72px; height: 72px; flex-shrink: 0; border-radius: 8px; border: 2px dashed var(--border); background: var(--surface2); color: var(--text2); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .photo-add-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-save-btn { width: 100%; padding: 13px; background: var(--yellow); color: #0f0f14; border: none; border-radius: 11px; font-family: 'Noto Sans Thai', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+  .photo-save-btn:hover { opacity: 0.88; }
+  .photo-save-btn:active { transform: scale(0.98); }
+  .photo-save-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .parcel-photos { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .parcel-photo-thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); cursor: pointer; transition: transform 0.15s; }
+  .parcel-photo-thumb:hover { transform: scale(1.1); }
+  .photo-resident-preview { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25); border-radius: 10px; padding: 10px 14px; display: none; align-items: center; gap: 10px; font-size: 13px; }
+  .photo-resident-preview.show { display: flex; }
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.94); z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 92vw; max-height: 82vh; border-radius: 10px; object-fit: contain; }
+  .lightbox-close { position: absolute; top: 16px; right: 20px; font-size: 30px; color: white; cursor: pointer; background: none; border: none; line-height: 1; }
+  .lightbox-info { color: rgba(255,255,255,0.65); font-size: 13px; text-align: center; font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">📦</div>
+    <div>
+      <div class="title">ระบบจัดการพัสดุ</div>
+      <div class="subtitle">IDEO Q PHAYATHAI</div>
+    </div>
+  </div>
+  <div class="topbar-stats">
+    <div class="stat-chip">
+      <div class="stat-dot" style="background:var(--yellow)"></div>
+      <span id="stat-waiting">0 รอรับ</span>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-dot" style="background:var(--green)"></div>
+      <span id="stat-received">0 รับแล้ว</span>
+    </div>
+    <div class="stat-chip" style="color:var(--text2)">
+      <span id="stat-total">484 ห้อง</span>
+    </div>
+    <button class="btn-history" onclick="openHistory()">📋 ประวัติ / Export</button>
+    <button class="btn-history" style="background:rgba(74,222,128,0.12);border-color:rgba(74,222,128,0.35);color:var(--green)" onclick="openQRScan()">📱 สแกน QR รับพัสดุ</button>
+    <button class="btn-history" style="background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.35);color:var(--yellow)" onclick="openPhotoModal()">📷 ถ่ายรูปพัสดุ</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- LEFT: Room Picker -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <h2>เลือกห้อง</h2>
+    </div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="room-search" placeholder="พิมพ์เลขห้อง หรือชื่อ..." autocomplete="off">
+      </div>
+    </div>
+    <div class="room-results" id="room-results"></div>
+  </div>
+
+  <!-- RIGHT: Add + List -->
+  <div class="panel-right">
+    <div class="add-section">
+      <div class="selected-room-card empty" id="selected-card">
+        <div class="selected-room-icon">🏠</div>
+        <div class="selected-room-info">
+          <div class="selected-room-num" id="sel-num">—</div>
+          <div class="selected-room-name" id="sel-name">กรุณาเลือกห้องจากด้านซ้าย</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>ประเภทพัสดุ</label>
+          <select id="parcel-type">
+            <optgroup label="🛍️ ถุง">
+              <option value="ถุงเล็ก">🛍️ ถุงเล็ก</option>
+              <option value="ถุงกลาง">🛍️ ถุงกลาง</option>
+              <option value="ถุงใหญ่">🛍️ ถุงใหญ่</option>
+            </optgroup>
+            <optgroup label="📦 กล่อง">
+              <option value="กล่องเล็ก">📦 กล่องเล็ก</option>
+              <option value="กล่องกลาง">📦 กล่องกลาง</option>
+              <option value="กล่องใหญ่">📦 กล่องใหญ่</option>
+            </optgroup>
+            <optgroup label="อื่นๆ">
+              <option value="จดหมาย/เอกสาร">✉️ จดหมาย/เอกสาร</option>
+              <option value="อาหาร/เครื่องดื่ม">🍱 อาหาร/เครื่องดื่ม</option>
+              <option value="สินค้าแตกหักได้">⚠️ แตกหักได้</option>
+              <option value="ต้องแช่เย็น">❄️ ต้องแช่เย็น</option>
+              <option value="พัสดุทั่วไป">📫 พัสดุทั่วไป</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>บริษัทขนส่ง</label>
+          <select id="parcel-courier">
+            <option value="">— ไม่ระบุ —</option>
+            <option value="Kerry">Kerry</option>
+            <option value="Flash">Flash Express</option>
+            <option value="J&T">J&T Express</option>
+            <option value="Lazada">Lazada Logistics</option>
+            <option value="Shopee">Shopee Express</option>
+            <option value="Thailand Post">ไปรษณีย์ไทย</option>
+            <option value="DHL">DHL</option>
+            <option value="Ninja Van">Ninja Van</option>
+            <option value="SCG">SCG Yamaoka</option>
+            <option value="True Move">True Move</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>หมายเหตุ (ไม่บังคับ)</label>
+          <textarea id="parcel-note" placeholder="เช่น ฝากไว้ที่นิติฯ, โทรแจ้งแล้ว..."></textarea>
+        </div>
+      </div>
+      <button class="btn-add" id="btn-add" disabled onclick="addParcel()">+ บันทึกพัสดุเข้า</button>
+    </div>
+
+    <div class="parcel-section">
+      <div class="parcel-toolbar">
+        <h3>รายการพัสดุ</h3>
+        <input class="search-parcel" id="search-parcel" type="text" placeholder="🔍 ค้นหาห้อง / ชื่อ...">
+        <div class="filter-btns">
+          <button class="filter-btn active" onclick="setFilter('all', this)">ทั้งหมด</button>
+          <button class="filter-btn" onclick="setFilter('waiting', this)">⏳ รอรับ</button>
+          <button class="filter-btn" onclick="setFilter('received', this)">✅ รับแล้ว</button>
+        </div>
+      </div>
+      <div class="parcel-list" id="parcel-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal" style="display:none">
+  <div class="modal">
+    <h3>✅ ยืนยันการรับพัสดุ</h3>
+    <p>ยืนยันว่าลูกบ้านได้รับพัสดุแล้ว?</p>
+    <span class="modal-room" id="modal-room"></span>
+    <div class="modal-name" id="modal-name"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-ok" onclick="confirmReceive()">✅ ยืนยัน รับแล้ว</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="">
+  <div class="lightbox-info" id="lightbox-info"></div>
+</div>
+
+<!-- Photo Modal -->
+<div class="modal-overlay" id="photo-modal" style="display:none">
+  <div class="photo-modal">
+    <div class="photo-header">
+      <span style="font-size:22px">📷</span>
+      <h3>ถ่ายรูปพัสดุ</h3>
+      <button class="btn-close-hist" onclick="closePhotoModal()">✕</button>
+    </div>
+    <div class="photo-body">
+      <div class="photo-steps">
+        <div class="photo-step active" id="pstep-1">① ระบุห้อง</div>
+        <div class="photo-step" id="pstep-2">② ถ่ายรูป</div>
+        <div class="photo-step" id="pstep-3">③ ยืนยัน</div>
+      </div>
+
+      <div id="ppage-1">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="pf-row">
+            <div class="pf-group" style="flex:1">
+              <div class="pf-label">🏠 เลขห้อง <span style="color:var(--red)">*</span></div>
+              <input class="pf-input" id="ph-room" type="text" placeholder="เช่น 138/042" autocomplete="off" oninput="onPhRoomInput()" onkeydown="onPhRoomKey(event)">
+              <div class="room-suggestions" id="ph-room-sug" style="display:none"></div>
+            </div>
+            <div class="pf-group" style="flex:1">
+              <div class="pf-label">📦 จำนวน</div>
+              <div class="qty-selector">
+                <button class="qty-btn" onclick="changePhQty(-1)">−</button>
+                <input class="qty-num" id="ph-qty" type="number" value="1" min="1" max="99">
+                <button class="qty-btn" onclick="changePhQty(1)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="photo-resident-preview" id="ph-resident-preview">
+            <span style="font-size:22px">👤</span>
+            <div>
+              <div id="ph-prev-room" style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:var(--accent)"></div>
+              <div id="ph-prev-name" style="font-size:13px;color:var(--text);margin-top:2px"></div>
+              <div id="ph-prev-tel"  style="font-size:11px;color:var(--text2);font-family:'IBM Plex Mono',monospace"></div>
+            </div>
+          </div>
+
+          <div class="pf-row">
+            <div class="pf-group" style="flex:1">
+              <div class="pf-label">ประเภท</div>
+              <select class="pf-input" id="ph-type">
+                <optgroup label="🛍️ ถุง">
+                  <option value="ถุงเล็ก">🛍️ ถุงเล็ก</option>
+                  <option value="ถุงกลาง">🛍️ ถุงกลาง</option>
+                  <option value="ถุงใหญ่">🛍️ ถุงใหญ่</option>
+                </optgroup>
+                <optgroup label="📦 กล่อง">
+                  <option value="กล่องเล็ก">📦 กล่องเล็ก</option>
+                  <option value="กล่องกลาง">📦 กล่องกลาง</option>
+                  <option value="กล่องใหญ่">📦 กล่องใหญ่</option>
+                </optgroup>
+                <optgroup label="อื่นๆ">
+                  <option value="จดหมาย/เอกสาร">✉️ จดหมาย/เอกสาร</option>
+                  <option value="อาหาร/เครื่องดื่ม">🍱 อาหาร/เครื่องดื่ม</option>
+                  <option value="ต้องแช่เย็น">❄️ ต้องแช่เย็น</option>
+                  <option value="พัสดุทั่วไป">📫 พัสดุทั่วไป</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="pf-group" style="flex:1">
+              <div class="pf-label">ขนส่ง</div>
+              <select class="pf-input" id="ph-courier">
+                <option value="">— ไม่ระบุ —</option>
+                <option value="Kerry">Kerry</option>
+                <option value="Flash">Flash Express</option>
+                <option value="J&T">J&T Express</option>
+                <option value="Lazada">Lazada</option>
+                <option value="Shopee">Shopee Express</option>
+                <option value="Thailand Post">ไปรษณีย์ไทย</option>
+                <option value="DHL">DHL</option>
+                <option value="Ninja Van">Ninja Van</option>
+              </select>
+            </div>
+          </div>
+          <div class="pf-group">
+            <div class="pf-label">หมายเหตุ</div>
+            <input class="pf-input" id="ph-note" type="text" placeholder="(ไม่บังคับ)">
+          </div>
+          <button class="photo-save-btn" id="btn-ph-next" onclick="phGoStep2()" disabled>
+            ถัดไป → ถ่ายรูป
+          </button>
+        </div>
+      </div>
+
+      <div id="ppage-2" style="display:none;flex-direction:column;gap:12px">
+        <div class="photo-cam-wrap" id="ph-cam-wrap">
+          <div class="photo-cam-placeholder" id="ph-cam-placeholder">
+            <span class="big">📷</span>
+            กดปุ่มด้านล่างเพื่อเปิดกล้อง<br>
+            <small style="opacity:.6">หรืออัปโหลดรูปจากคลัง</small>
+          </div>
+          <video id="ph-video" style="display:none" playsinline autoplay muted></video>
+          <canvas id="ph-canvas" style="display:none"></canvas>
+          <div class="photo-guides" id="ph-guides" style="display:none">
+            <div class="photo-guide-br"></div>
+          </div>
+          <div class="photo-label-overlay" id="ph-label-live">
+            <div class="plo-room" id="ph-label-room"></div>
+            <div class="plo-name"  id="ph-label-name"></div>
+            <div class="plo-time"  id="ph-label-time"></div>
+          </div>
+          <div class="shutter-flash" id="ph-flash"></div>
+        </div>
+
+        <div class="photo-strip" id="ph-strip">
+          <button class="photo-add-btn" id="ph-add-more-btn" onclick="phAddMore()" style="display:none" title="เพิ่มรูป">+</button>
+        </div>
+
+        <div class="photo-controls" id="ph-ctrl-start">
+          <button class="btn-photo btn-photo-cam" onclick="phStartCamera()">📷 เปิดกล้อง</button>
+          <button class="btn-photo btn-photo-upload" onclick="document.getElementById('ph-file-input').click()">⬆️ อัปโหลด</button>
+        </div>
+        <div class="photo-controls" id="ph-ctrl-live" style="display:none">
+          <button class="btn-photo btn-photo-retake" onclick="phStopCamera()">✕ ปิดกล้อง</button>
+          <button class="btn-photo btn-photo-snap" onclick="phSnap()">📸 ถ่าย</button>
+        </div>
+
+        <input type="file" id="ph-file-input" accept="image/*" multiple style="display:none" onchange="phFileUpload(event)">
+
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn-photo btn-photo-retake" style="flex:1;padding:10px" onclick="phGoStep1()">← ย้อนกลับ</button>
+          <button class="photo-save-btn" id="btn-ph-save" onclick="phSaveAll()" disabled style="flex:2">
+            ✅ บันทึกพัสดุ + รูปภาพ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Scan Modal -->
+<div class="modal-overlay" id="qr-modal" style="display:none">
+  <div class="qr-modal" id="qr-modal-inner">
+    <div class="qr-success-overlay" id="qr-success">
+      <div class="check">✅</div>
+      <div class="ok-room" id="qr-ok-room"></div>
+      <div class="ok-name" id="qr-ok-name"></div>
+      <div class="ok-qty"  id="qr-ok-qty"></div>
+      <button class="btn-next" onclick="qrResetForm()">+ บันทึกรายการถัดไป</button>
+    </div>
+
+    <div class="qr-header">
+      <span style="font-size:22px">📱</span>
+      <h3>รับพัสดุ — สแกน QR / กรอกข้อมูล</h3>
+      <button class="btn-close-hist" onclick="closeQRScan()">✕</button>
+    </div>
+
+    <div class="qr-body">
+      <div class="qr-cam-section">
+        <div class="qr-cam-label">สแกน QR Code (ถ้ามี)</div>
+        <div class="qr-cam-box" id="qr-cam-box">
+          <div class="qr-cam-placeholder" id="qr-cam-placeholder">
+            <span class="big-icon">📷</span>
+            กดปุ่ม "เปิดกล้อง" เพื่อสแกน QR Code<br>
+            <small style="opacity:.6">หรือกรอกข้อมูลด้วยตนเองด้านล่าง</small>
+          </div>
+          <video id="qr-video" style="display:none" playsinline></video>
+          <canvas id="qr-canvas" style="display:none"></canvas>
+          <div class="qr-cam-overlay" id="qr-overlay" style="display:none">
+            <div class="qr-cam-frame">
+              <div class="qr-scan-line"></div>
+            </div>
+          </div>
+        </div>
+        <div class="qr-cam-controls">
+          <button class="btn-cam btn-cam-start" id="btn-cam-start" onclick="startCamera()">📷 เปิดกล้อง</button>
+          <button class="btn-cam btn-cam-stop"  id="btn-cam-stop"  onclick="stopCamera()" style="display:none">⏹ ปิดกล้อง</button>
+        </div>
+        <div class="qr-result-banner" id="qr-result-banner">
+          <span>📋</span><span id="qr-result-text"></span>
+        </div>
+      </div>
+
+      <div class="qr-divider">หรือกรอกข้อมูลด้วยตนเอง</div>
+
+      <div class="qr-form">
+        <div class="qr-form-group">
+          <label>🏠 เลขห้อง <span style="color:var(--red)">*</span></label>
+          <input type="text" id="qr-room-input" placeholder="เช่น 138/042 หรือพิมพ์ชื่อ..." autocomplete="off" oninput="onQRRoomInput()" onkeydown="onQRRoomKey(event)">
+          <div class="room-suggestions" id="qr-room-suggestions" style="display:none"></div>
+        </div>
+
+        <div class="qr-resident-preview" id="qr-resident-preview">
+          <span style="font-size:24px">👤</span>
+          <div>
+            <div id="qr-prev-room" style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:700;color:var(--accent)"></div>
+            <div id="qr-prev-name" style="font-size:13px;color:var(--text);margin-top:2px"></div>
+            <div id="qr-prev-tel"  style="font-size:12px;color:var(--text2);margin-top:1px;font-family:'IBM Plex Mono',monospace"></div>
+          </div>
+        </div>
+
+        <div class="qr-form-group">
+          <label>📦 จำนวนพัสดุ <span style="color:var(--red)">*</span></label>
+          <div class="qty-selector">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <input class="qty-num" id="qr-qty" type="number" value="1" min="1" max="99" oninput="clampQty()">
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+
+        <div class="qr-form-row">
+          <div class="qr-form-group">
+            <label>ประเภทพัสดุ</label>
+            <select id="qr-type">
+              <optgroup label="🛍️ ถุง">
+                <option value="ถุงเล็ก">🛍️ ถุงเล็ก</option>
+                <option value="ถุงกลาง">🛍️ ถุงกลาง</option>
+                <option value="ถุงใหญ่">🛍️ ถุงใหญ่</option>
+              </optgroup>
+              <optgroup label="📦 กล่อง">
+                <option value="กล่องเล็ก">📦 กล่องเล็ก</option>
+                <option value="กล่องกลาง">📦 กล่องกลาง</option>
+                <option value="กล่องใหญ่">📦 กล่องใหญ่</option>
+              </optgroup>
+              <optgroup label="อื่นๆ">
+                <option value="จดหมาย/เอกสาร">✉️ จดหมาย/เอกสาร</option>
+                <option value="อาหาร/เครื่องดื่ม">🍱 อาหาร/เครื่องดื่ม</option>
+                <option value="สินค้าแตกหักได้">⚠️ แตกหักได้</option>
+                <option value="ต้องแช่เย็น">❄️ ต้องแช่เย็น</option>
+                <option value="พัสดุทั่วไป">📫 พัสดุทั่วไป</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="qr-form-group">
+            <label>บริษัทขนส่ง</label>
+            <select id="qr-courier">
+              <option value="">— ไม่ระบุ —</option>
+              <option value="Kerry">Kerry</option>
+              <option value="Flash">Flash Express</option>
+              <option value="J&T">J&T Express</option>
+              <option value="Lazada">Lazada Logistics</option>
+              <option value="Shopee">Shopee Express</option>
+              <option value="Thailand Post">ไปรษณีย์ไทย</option>
+              <option value="DHL">DHL</option>
+              <option value="Ninja Van">Ninja Van</option>
+              <option value="SCG">SCG Yamaoka</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="qr-form-group">
+          <label>หมายเหตุ (ไม่บังคับ)</label>
+          <input type="text" id="qr-note" placeholder="เช่น โทรแจ้งแล้ว, ฝากเพื่อนบ้าน...">
+        </div>
+
+        <!-- Photo Attach Section -->
+        <div class="qr-photo-section">
+          <div class="qr-photo-label">📷 แนบรูปพัสดุ <span>(ไม่บังคับ)</span></div>
+
+          <!-- Camera live view -->
+          <div class="qr-cam-live-box" id="qr-live-box">
+            <video id="qr-live-video" playsinline autoplay muted></video>
+            <canvas id="qr-live-canvas" style="display:none"></canvas>
+            <div class="qr-shutter" id="qr-shutter"></div>
+          </div>
+          <div class="qr-cam-live-controls" id="qr-live-controls">
+            <button class="qr-close-cam-btn" onclick="qrStopPhotoCamera()">✕ ปิด</button>
+            <button class="qr-snap-btn" onclick="qrSnap()">📸 ถ่ายรูป</button>
+          </div>
+
+          <!-- Thumbnails + add button -->
+          <div class="qr-photo-row" id="qr-photo-row">
+            <div class="qr-photo-add-btn" id="qr-add-photo-btn" onclick="qrTogglePhotoMenu(event)" title="เพิ่มรูป">
+              <span>📷</span>
+              <small>เพิ่มรูป</small>
+            </div>
+          </div>
+
+          <!-- Button row: camera / upload -->
+          <div style="display:flex;gap:8px" id="qr-photo-btn-row">
+            <button class="qr-photo-cam-btn" onclick="qrStartPhotoCamera()">📷 เปิดกล้อง</button>
+            <button class="qr-photo-upload-btn" onclick="document.getElementById('qr-photo-file').click()">⬆️ อัปโหลดรูปภาพ</button>
+          </div>
+          <input type="file" id="qr-photo-file" accept="image/*" multiple style="display:none" onchange="qrPhotoFileUpload(event)">
+        </div>
+
+        <button class="btn-qr-submit" id="btn-qr-submit" onclick="submitQRParcel()" disabled>
+          ✅ บันทึกพัสดุเข้าระบบ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal-overlay" id="history-modal" style="display:none">
+  <div class="history-modal">
+    <div class="history-header">
+      <h3>📋 ประวัติพัสดุทั้งหมด</h3>
+      <div class="history-filters">
+        <input class="hist-filter-input" id="hist-search" type="text" placeholder="🔍 ห้อง / ชื่อ..." style="width:160px" oninput="renderHistory()">
+        <select class="hist-filter-input" id="hist-status" onchange="renderHistory()">
+          <option value="">สถานะทั้งหมด</option>
+          <option value="waiting">⏳ รอรับ</option>
+          <option value="received">✅ รับแล้ว</option>
+        </select>
+        <input class="hist-filter-input" id="hist-date-from" type="date" onchange="renderHistory()" title="จากวันที่">
+        <input class="hist-filter-input" id="hist-date-to" type="date" onchange="renderHistory()" title="ถึงวันที่">
+        <button class="btn-export-csv" onclick="exportCSV()">⬇️ Export Excel/CSV</button>
+        <button class="btn-close-hist" onclick="closeHistory()">✕</button>
+      </div>
+    </div>
+    <div class="history-summary" id="hist-summary"></div>
+    <div class="history-table-wrap">
+      <table class="hist-table">
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortHistory('room')" id="sort-room">ห้อง ↕</th>
+            <th>ชื่อลูกบ้าน</th>
+            <th>ประเภท</th>
+            <th>ขนส่ง</th>
+            <th class="sortable" onclick="sortHistory('addedAt')" id="sort-addedAt">เวลาเข้า ↕</th>
+            <th class="sortable" onclick="sortHistory('receivedAt')" id="sort-receivedAt">เวลารับ ↕</th>
+            <th>สถานะ</th>
+            <th>หมายเหตุ</th>
+          </tr>
+        </thead>
+        <tbody id="hist-tbody"></tbody>
+      </table>
+      <div id="hist-empty-state" class="hist-empty" style="display:none">ไม่พบรายการ</div>
+    </div>
+    <div class="hist-pagination" id="hist-pagination"></div>
+  </div>
+</div>
+
+<script>
+const RESIDENTS = [{"room":"138/001","name":"คุณขนิษฐา จิวากานนท์","tel":"","status":"เจ้าของร่วม"},{"room":"138/002","name":"คุณจิรศักดิ์ ตั้งพัฒน์เจริญ และ คุณมารยาท  ตรีวิมล","tel":"Tel. 0819387443","status":"เจ้าของร่วม"},{"room":"138/003","name":"คุณขนิษฐา จิวากานนท์","tel":"Tel. 081-4799515/","status":"เจ้าของร่วม"},{"room":"138/004","name":"คุณวันทนา กนกสุทธิวงศ์","tel":"Tel. 086-8923007","status":""},{"room":"138/005","name":"คุณสิริชัย   ประสิทธิ์แสงอารีย์","tel":"Tel. 084-4221888","status":""},{"room":"138/006","name":"คุณไพเราะ อรุณรักถาวร","tel":"Tel. 089-5363616/087-828699","status":"เจ้าของร่วม"},{"room":"138/007","name":"คุณสุเมธ  รัชพงษ์ไทย","tel":"Tel. 081-6464255/089-2565688","status":"เจ้าของร่วม"},{"room":"138/008","name":"นายภาวัต ธนาทรัพย์","tel":"Tel. 092-9855097/02-2156000","status":"เจ้าของร่วม"},{"room":"138/009","name":"คุณศุภชัย อรุณมานะกุล/นางสาวมลลิดา สุขรัตน์","tel":"","status":""},{"room":"138/010","name":"คุณณภัทร นะลำเลียง","tel":"Tel. 081-8886622/0819534567","status":""},{"room":"138/011","name":"คุณสุภาพร  อิสระยั่งยืน  และ  คุณพจน์  พันธุ์สว่างวงศ์","tel":"Tel. 086-0576931","status":""},{"room":"138/012","name":"นายสดุดี จิรานันตรัตน์","tel":"Tel. 098-984-9810","status":""},{"room":"138/013","name":"คุณยุน   ศรีมนูญธิผล","tel":"Tel. 081-208-9502/087-504-7532","status":""},{"room":"138/014","name":"คุณกิตติวัฒน์ อิศรางกูร ณ อยุธยา","tel":"Tel. 081-8118521/081-170-6751","status":""},{"room":"138/015","name":"คุณธนัช จึงไพศาล","tel":"Tel. 084-0677118 1","status":""},{"room":"138/016","name":"คุณกัญญารัตน์ นันทราภิวัฒน์","tel":"Tel. 081-8622778,087-9394559","status":""},{"room":"138/017","name":"คุณอรุณ ศุภธีรเวทย์","tel":"Tel. 086-5116652","status":""},{"room":"138/018","name":"คุณทศวรรณ และคุณศิริพร  นิจพาณิชย์","tel":"Tel. 089-986-6139,089-967-5584 138/019","status":""},{"room":"138/019","name":"คุณศิรพร นิจพาณิชย์","tel":"Tel. 089-986-6139,089-967-5584 138/018","status":""},{"room":"138/020","name":"คุณกัญชญา นะลำเลียง","tel":"Tel. 081-8886622/081-9534567","status":""},{"room":"138/021","name":"คุณทศพล พรพรหม และคุณปนัดดา กสิกิจวิวัฒน์","tel":"Tel. 081-1","status":""},{"room":"138/022","name":"คุณศักดิ์ชัย สามารถ","tel":"Tel. 081-8166392","status":"เจ้าของร่วม"},{"room":"138/023","name":"คุณฐปนีย์ เขมะลักษณ์","tel":"Tel. 089-717-7924 / 081-999-2491","status":""},{"room":"138/024","name":"คุณรุ่งศรี ลาภสมบุญกมล และ คุณน้ำทิพย์ ลาภสมบุญกมล","tel":"Tel. 081-6111711","status":""},{"room":"138/025","name":"คุณจินดา อุดมเลิศวนสิน","tel":"Tel. 084-3624014","status":""},{"room":"138/026","name":"คุณน้ำเพชร อัศวสัมฤทธิ์","tel":"Tel. 086-3681434","status":""},{"room":"138/027","name":"คุณวิยดา เตชะชนะนันท์","tel":"Tel. 084-4981111","status":""},{"room":"138/028","name":"คุณวิยดา เดชะชนะนันท์","tel":"Tel. 089-73378888,086-4911177","status":""},{"room":"138/029","name":"คุณปวีณา และ คุณโสภณ  ตั้งทวีสุข","tel":"Tel. 081-3338823","status":""},{"room":"138/030","name":"คุณเกื้อกุล ทวีวัฒนตระกูล","tel":"Tel. 081-889-0632","status":""},{"room":"138/031","name":"คุณภัทรนารี,คุณภัทริกา และคุณปรีดี   เฮงษฎีกุล","tel":"Tel. 089-8503163,088-575515","status":""},{"room":"138/032","name":"คุณวิรุช นทีจารุรัตน์","tel":"Tel. 081-6912212/086-8963452","status":""},{"room":"138/033","name":"คุณเพชรารัตน์ เกี่ยวข้อง","tel":"Tel. 081-6778899","status":""},{"room":"138/034","name":"คุณไพบูลย์ ติรมงคล","tel":"Tel. 089-8856660","status":""},{"room":"138/035","name":"คุณรสสุคนธ์ ตระกูลศักดิ์","tel":"Tel. 089-8744069/083-1048832","status":""},{"room":"138/036","name":"คุณปรีดา พิทักษ์ธรรม","tel":"Tel. 081-9599903","status":""},{"room":"138/037","name":"คุณวุฒิวงศ์ รัตนมหาวงศ์","tel":"Tel. 08-1866-0596","status":""},{"room":"138/038","name":"นางจีระบุตร  จันทรวรกาญจน์","tel":"Tel. 081-8109282","status":""},{"room":"138/039","name":"นางณัฐหทัย  ตรีธนูชัย","tel":"Tel. 089-7242304/081-5352838","status":""},{"room":"138/040","name":"คุณณัฏฐินีภรณ์ จันทรโณทัย และ คุณวิเชียร จันทรโณทัย","tel":"Tel. 089-8413883 087-2424313","status":""},{"room":"138/041","name":"นาย สรวิศม์ พาณิชย์วิสัย","tel":"Tel. 081-7899888","status":""},{"room":"138/042","name":"คุณธรรมประเสริฐ  ตึกดี","tel":"Tel. 081-8130654/0819269871/02-2242416","status":""},{"room":"138/043","name":"คุณพานิชย์ อภิกุลประภา","tel":"Tel. 081-9868259","status":""},{"room":"138/044","name":"คุณณัฐวัฒน์ และ  คุณชุติตา  วัชราเวคิน","tel":"Tel. 081-8989316/081-9594369","status":""},{"room":"138/045","name":"คุณไพฑูรย์ พฤฒิธาดา","tel":"Tel. 081-3747928","status":""},{"room":"138/046","name":"คุณกุสุมา  เนรมิตตกพงศ์","tel":"Tel. 081-8223075/081-9556913","status":""},{"room":"138/047","name":"คุณกันตนา จียาศักดิ์","tel":"Tel. 081-9548080","status":""},{"room":"138/048","name":"คุณเตย์ เป็งยง และนางโลว ไอย์ริง","tel":"","status":""},{"room":"138/049","name":"คุณทัชช รัศมีมณฑล","tel":"Tel. 092-4422596","status":""},{"room":"138/050","name":"คุณจุฑารัตน์  ธารไพศาลสมุทร","tel":"Tel. 081-7952451,081-8631291","status":""},{"room":"138/051","name":"คุณจุฑารัตน์  ธารไพศาลสมุทร","tel":"Tel. 081-7958451 081-8631291","status":""},{"room":"138/052","name":"คุณณัฐธยาน์  พงศ์สถาบดี","tel":"Tel. 081-6495444","status":""},{"room":"138/053","name":"คุณอรพิน ศิริไชยบูลย์วัฒน์","tel":"Tel. 080-4776293 080-4823398","status":""},{"room":"138/054","name":"คุณยงยุทธ   เฉลิมวิวัฒน์กิจ","tel":"Tel. 089-787-8758,086-166-4661","status":""},{"room":"138/055","name":"คุณพัชนีวรรณ บุญขำ","tel":"Tel. 081-905-0906,081-834-7115","status":""},{"room":"138/056","name":"คุณพรเพ็ญ พิจิตรศิริ","tel":"Tel. 081-6949449 081-6498884","status":""},{"room":"138/057","name":"คุณรัชนี ลิมะเสถียร","tel":"Tel. 089-665-8882","status":""},{"room":"138/058","name":"คุณสมชาติ โกรศุภมิตร","tel":"Tel. 089-1185713","status":""},{"room":"138/059","name":"คุณขวัญเนตร อินทรวงษ์โชติ","tel":"Tel. 089-940-1375","status":""},{"room":"138/060","name":"บริษัท สุรจิต แอสเซ็ท  จำกัด","tel":"Tel. 081-7872748","status":""},{"room":"138/061","name":"คุณกอบกูล วงษ์สุนทร","tel":"Tel. 089-440-1111","status":""},{"room":"138/062","name":"คุณพิณรัตน์  ศุขวิทย์","tel":"Tel. 081-845-4444,082-494-4747","status":""},{"room":"138/063","name":"คุณอดินันท์  อดุลยศาสน์","tel":"Tel. 081-458-1511","status":""},{"room":"138/064","name":"คุณพิรยา  วชิรวิทยากร","tel":"Tel. 081-664-6054,084-6467072","status":""},{"room":"138/065","name":"คุณสุริยนต์ ชมดี","tel":"Tel. 088-8789352","status":""},{"room":"138/066","name":"คุณวัลลียา เมฆะสุวรรณดิษฐ์","tel":"Tel. 081-843-6345","status":""},{"room":"138/067","name":"คุณชญานิศ เขมะเพชร","tel":"Tel. 089-9272050","status":""},{"room":"138/068","name":"คุณวิรุณ อมรตระกูล","tel":"Tel. 087-081-0806","status":""},{"room":"138/069","name":"คุณพัฒศรี  พัฒนาภรณ์","tel":"Tel. 081-971-1865","status":""},{"room":"138/070","name":"คุณธนพล ลิรัฐพงศ์","tel":"Tel. 0845107200","status":""},{"room":"138/071","name":"นางจินตนา ธุระกิจ และ นางสาวเรณู ประสิทธิหัตถ์","tel":"","status":""},{"room":"138/072","name":"นางสุนิสา มักการุณ","tel":"Tel. 081-4091030","status":""},{"room":"138/073","name":"คุณประวิทย์  แสงศิริวุฒิ","tel":"Tel. 081-822-6130","status":""},{"room":"138/074","name":"คุณรัตนา โภคาศิริสิน","tel":"Tel. 092-6284899","status":""},{"room":"138/075","name":"คุณเรณู ประสิทธิหัตถ์","tel":"Tel. 089-205-4358","status":""},{"room":"138/076","name":"คุณภคนี  คงพานิช","tel":"Tel. 083-589-5646","status":""},{"room":"138/077","name":"คุณกาญจนา โชติวิทยารัตน์","tel":"Tel. 081-404-6902","status":""},{"room":"138/078","name":"คุณดุษณีย์  ปริพนธ์พจนพิสุทธิ์","tel":"Tel. 086-986-3201, 02-2167469","status":""},{"room":"138/079","name":"คุณจิราภา  จิระพงษ์","tel":"Tel. 081-926-1766","status":""},{"room":"138/080","name":"คุณจินตนา สุนทราภรณ์ชัย","tel":"Tel. 089-733-7535 138/446","status":""},{"room":"138/081","name":"คุณเสาวลักษณ์ อยู่ปรี","tel":"Tel. 081-713-8360","status":""},{"room":"138/082","name":"คุณบุญมี ธมโชติพงศ์","tel":"Tel. 081-636-8431 , 081-944-3301","status":""},{"room":"138/083","name":"คุณบังสูรย์ เลี้ยงถนอม","tel":"Tel. 089-111-2825 , 02-612-1981","status":""},{"room":"138/084","name":"คุณอุไรวรรณ ซึงตระการกุล","tel":"Tel. 061-145-9659 062-692-9554 138/452","status":""},{"room":"138/085","name":"คุณสุทธ์ พันธุ์สว่างวงศ์","tel":"Tel. 081-852-4565","status":""},{"room":"138/086","name":"คุณนเรศ  อังศุวารี","tel":"Tel. 086-294-7948","status":""},{"room":"138/087","name":"คุณพรทิพย์  กิตติพงศ์พัฒน์","tel":"Tel. 089-001-9333 , 034-218-051,097-24555525","status":""},{"room":"138/088","name":"คุณธีระยุทธ์ แซ่หลี้","tel":"Tel. 084-0915500,089-463-1669,081-9904036","status":""},{"room":"138/089","name":"คุณหรรษา เค้าเปี่ยมจิต","tel":"Tel. 086-4885644","status":""},{"room":"138/090","name":"คุณสมโภชน์ พรรณรายน์","tel":"Tel. 081-423-3139","status":""},{"room":"138/091","name":"คุณทัศนีย์ วงศ์มณีโรจน์,คุณมนต์เพชรรี วงศ์มณีโรจน์","tel":"","status":""},{"room":"138/092","name":"คุณณรัฐ  รัตนนุกรม","tel":"Tel. 088-1152264","status":""},{"room":"138/093","name":"คุณสุภาพร ธำรงธัญวงศ์","tel":"Tel. 089-1944321","status":""},{"room":"138/094","name":"คุณจีรบุณย์  ทัศนบรรจง","tel":"Tel. 086-977-7949, 02-246-8862,081-816-6862","status":""},{"room":"138/095","name":"คุณกรณ์พงศ์ วังทองสุขสิริ","tel":"Tel. 081-830-7384","status":""},{"room":"138/096","name":"คุณสิริกานต์  นิตินัย","tel":"Tel. 089-933-7508 ,084-724-4597","status":""},{"room":"138/097","name":"คุณหงษ์  รักษากุลเกียรติ","tel":"Tel. 081-483-8676","status":""},{"room":"138/098","name":"คุณสมภพ จารุประทีปกุล","tel":"Tel. 086-6040446","status":""},{"room":"138/099","name":"คุณอ้อมจิตร์   ฉินทองประเสริฐ","tel":"Tel. 089-146-8384","status":""},{"room":"138/100","name":"คุณอุบล ธัชศฤงคารสกุล","tel":"Tel. 081-8515296","status":""},{"room":"138/101","name":"คุณธวัชชัย  เตียวโชคตระกูล","tel":"Tel. 081-599-7270 086-543-2157","status":""},{"room":"138/102","name":"คุณสุเมธ ปรีชาวุฒิเดช","tel":"Tel. 0814380263","status":""},{"room":"138/103","name":"คุณอุรุพงศ์  บุญลือ","tel":"Tel. 081-735-3700","status":""},{"room":"138/104","name":"คุณวิมลศรี จงอุดมสมบัติ","tel":"Tel. 081-633-8728, 081-613-8557","status":""},{"room":"138/105","name":"คุณธานี  ตั้งอรุณสันติ","tel":"Tel. 081-921-2581, 02-517-1706","status":""},{"room":"138/106","name":"คุณบุษบง มานะกิจ","tel":"Tel. 090-9840075","status":""},{"room":"138/107","name":"คุณอนุรักษ์ แช่มปรีชา และ คุณเสาวลักษณ์  ลิมเสถียรกุล","tel":"Tel. 081-844-9213, 081-915-3403","status":""},{"room":"138/108","name":"คุณลักขนา เกียรติ์พงษ์ลาภ","tel":"","status":""},{"room":"138/109","name":"คุณนภาพร  อาร์มสตรอง","tel":"Tel. 081-438-7099, 02-653-9643","status":""},{"room":"138/110","name":"คุณอัปษร วิลาสศักดานนท์,คุณณรงค์ศักดิ์ เลิศทรัพย์ทวี","tel":"Tel. 081-832-6177","status":""},{"room":"138/111","name":"คุณกิติยา  คลังเพ็ชร์","tel":"Tel. 082-415-6919,086-900-5994,081-832-6177","status":""},{"room":"138/112","name":"คุณวรารัตน์ วงศ์วัชรพร","tel":"Tel. 089-117-1551,02-216-1397","status":""},{"room":"138/113","name":"คุณสุวรรณี เรืองรัตน์","tel":"Tel. 065-5353964,081-930","status":""},{"room":"138/114","name":"คุณกรณ์พงศ์  วังทองสุขสิริ","tel":"Tel. 081-830-7384","status":""},{"room":"138/115","name":"คุณศันสนี ศิริธนาวัฒน์","tel":"Tel. 081-443-5566","status":""},{"room":"138/116","name":"คุณฐิติมา  อินทุวงศ์","tel":"Tel. 083-295-7403","status":""},{"room":"138/117","name":"นางสาวเบญจรัตน์ นิยมไทย","tel":"","status":""},{"room":"138/118","name":"คุณชวพล อิทธิพานิชพงศ์","tel":"","status":""},{"room":"138/119","name":"นางนพเกล้า อิทธิพานิชพงศ์","tel":"","status":""},{"room":"138/120","name":"คุณอภิพันธ์ จตุภุช","tel":"Tel. 089-816-6881","status":""},{"room":"138/121","name":"คุณภัศราวรรณ เสวกสุรีย์วงศ์","tel":"Tel. 065-426-6597","status":""},{"room":"138/122","name":"คุณศุภฤกษ์  เลาหพิทักษ์วร","tel":"","status":""},{"room":"138/123","name":"คุณสุรศักดิ์ วิวรรธน์สมบัติ และ คุณอัญญภัสส์  วิวรรธน์สมบัติ","tel":"Tel. 086-584-6820,089-718-8654, 086-891-9909","status":""},{"room":"138/124","name":"คุณวรรณภรณ์ ธนบูลย์ศรีกูล","tel":"Tel. 084-040-5546","status":""},{"room":"138/125","name":"คุณชาญวิทย์ ชาญชัยสมบัติ","tel":"Tel. 081-5856456","status":""},{"room":"138/126","name":"คุณสวรรยา  เทิดสุธาธรรม และ คุณประสาน  เชี่ยวประสิทธิ์","tel":"Tel. 089-812-0117, 089-938-3701","status":""},{"room":"138/127","name":"คุณมณทิรา กูรมะสุวรรณ","tel":"Tel. 081-173-0195","status":""},{"room":"138/128","name":"คุณยุพิน  นิธิพรศรี","tel":"Tel. 081-815-1527","status":""},{"room":"138/129","name":"คุณภัสสร ศรีผดุงพร","tel":"Tel. 0954989426, 0986659665","status":""},{"room":"138/130","name":"คุณวิบูลย์ กมลพรวิจิตร","tel":"Tel. 089-112-9988,02-570-2455,081-315-9677","status":""},{"room":"138/131","name":"คุณสัญชนา  อินทุวงศ์","tel":"Tel. 097-2623964,02-314-6458","status":""},{"room":"138/132","name":"คุณทวี และ คุณพัชรี  ธนุภาพรังสรรค์","tel":"Tel. 089-850-5863,083-863-6813","status":""},{"room":"138/133","name":"คุณสมศรี อมรรุจิ","tel":"Tel. 089-782-0713,086-688-6865","status":""},{"room":"138/134","name":"คุณชินวัฒน์ ธรรมพาเลิศ และคุณทัณทิกา ธรรมพาเลิศ","tel":"Tel. 081-344-3055,081-814","status":""},{"room":"138/135","name":"คุณเกรียงไกร วรรณเสริมสกุล","tel":"Tel. 092-6515939","status":""},{"room":"138/136","name":"คุณนัดดา วัชรกรโยธิน","tel":"Tel. 081-8523760 091-771-4504","status":""},{"room":"138/137","name":"คุณชุณพัชร์ ลีนุเกียรติ์","tel":"Tel. 085-067-5698,089-121-1377, 089-9811661","status":""},{"room":"138/138","name":"คุณจักรกฤษ หมวดชัยทอง","tel":"Tel. 081-932-0542","status":""},{"room":"138/139","name":"คุณวนิดา  แสนมั่นคงกุล","tel":"Tel. 086-737-0101","status":""},{"room":"138/140","name":"คุณธนิดา พุกกะเวส","tel":"Tel. 0949162224","status":""},{"room":"138/141","name":"คุณดำรัส ลิ่มทองนพคุณ","tel":"Tel. 089-415-2288","status":""},{"room":"138/142","name":"คุณมานะชัย และ คุณณัฐพิชา  อัจฉริยวนิช","tel":"Tel. 085-1444437,083-542-9570","status":""},{"room":"138/143","name":"คุณประสิทธิ์ และ คุณวาสนา  จงชนะถาวร","tel":"Tel. 081-856-3155","status":""},{"room":"138/144","name":"คุณปทุมมาส เกษมสินทรัพย์","tel":"Tel. 081-661-0804 ,0815453668","status":""},{"room":"138/145","name":"คุณวิจิตรพงศ์ เอกวรวงศ์","tel":"Tel. 0613589990","status":""},{"room":"138/146","name":"คุณสุธาสินี วุฒิจิรัฐิติกาล","tel":"Tel. 080-5514697","status":""},{"room":"138/147","name":"คุณเย็นจิต  ทองยงค์","tel":"Tel. 084-388-0836, 085-660-9901,081-807-5271","status":""},{"room":"138/148","name":"คุณทิพวัลย์ กรุงแก้ว","tel":"Tel. 081-821-8790, 086-907-5725","status":""},{"room":"138/149","name":"คุณลัคณา ลีลาอมรสิน","tel":"Tel. 084-075-8479 089-7462662","status":""},{"room":"138/150","name":"คุณทิพานัน ญาณิสราพันธ์","tel":"Tel. 087-301-8345 , 089-5532-660","status":""},{"room":"138/151","name":"คุณฐิติยา  เจียรภาสวร","tel":"Tel. 081-612-2602,  082-333-5888","status":""},{"room":"138/152","name":"คุณเปี่ยมศักดิ์ เมนะเศวต","tel":"Tel. 081-615-0935 , 081-856-3688","status":""},{"room":"138/153","name":"คุณ สันติ สิงหฤกษ์","tel":"","status":""},{"room":"138/154","name":"คุณนริศา  อัศวชีวันธรกุล","tel":"Tel. 085-845-8423","status":""},{"room":"138/155","name":"คุณโสภาพรรณ   ทรัพย์มณีอนันต์","tel":"Tel. 089-484-9996","status":""},{"room":"138/156","name":"คุณปิติ องค์มงคลกุล","tel":"","status":""},{"room":"138/157","name":"คุณเปี่ยมศักดิ์ เมนะเศวต","tel":"Tel. 081-615-0935, 081-856-3688","status":""},{"room":"138/158","name":"คุณเปี่ยมศักดิ์  เมนะเศวต","tel":"Tel. 081-615-0935 , 081-856-3688","status":""},{"room":"138/159","name":"คุณชัยชาญ วรนิทัศน์","tel":"Tel. 02-7118208 , 081-658-5400","status":""},{"room":"138/160","name":"คุณนาตยา วัฒนกิตานนท์","tel":"Tel. 089-777-0321","status":""},{"room":"138/161","name":"คุณสุภาพร  ซือตระกลู","tel":"Tel. 081-796-6261, 053-771-215","status":""},{"room":"138/162","name":"คุณอมราภรณ์ - คุณสุริทร์ กิตติคุณากร","tel":"Tel. 081-988-3560","status":""},{"room":"138/163","name":"คุณฐนนนท์ เหลืองบริบูรณ์","tel":"Tel. 0891577770","status":""},{"room":"138/164","name":"คุณปาจรีย์  ทรีเวดี้","tel":"Tel. 081-383-0700","status":""},{"room":"138/165","name":"คุณพริมรตา ติยะจินดา","tel":"Tel. 084-611-6821,091-9796659","status":""},{"room":"138/166","name":"คุณศิริญาภา  สถิตธรรมนิตย์","tel":"Tel. 081-256-2233 138/244","status":""},{"room":"138/167","name":"คุณต้นตนัย และ คุณนวพร นำเบญจพล","tel":"Tel. 086-324-2628 , 089-2853458","status":""},{"room":"138/168","name":"คุณอ้อมจิตร์  ฉินทองประเสริฐ","tel":"","status":""},{"room":"138/169","name":"คุณประยงค์  อิงคนินันท์","tel":"Tel. 02-215-6101","status":""},{"room":"138/170","name":"คุณสนใจ ติวราภรณ์ศานติ์ , คุณจิณณะ ติวราภรณ์ศานติ์","tel":"Tel. 093-6541695","status":""},{"room":"138/171","name":"นางเพ็ญวัน กุลเกียรติประเสริฐ","tel":"Tel. 065-502-4561,0853237298","status":""},{"room":"138/172","name":"คุณพิสิทธิ์  ขัตติยูทัยวงศ์","tel":"Tel. 081-482-9558, 089-119-1558","status":""},{"room":"138/173","name":"คุณภัทรา,น.ส.ณัฎฐา วสันตสิงห์","tel":"Tel. 081-9068000","status":""},{"room":"138/174","name":"คุณกัญญา จารุพุทธิศิริพจน์","tel":"Tel. 081-9429691, 034-252-537","status":""},{"room":"138/175","name":"คุณณัฐพล ลีลาวัฒนานันท์","tel":"Tel. 081-619-1049 , 081-526-89","status":""},{"room":"138/176","name":"คุณสุภาพร ชัยธัมมะปกรณ์","tel":"Tel. 089-922-7650 , 086-666-4015","status":""},{"room":"138/177","name":"คุณพิพาดา  ยังเจริญ","tel":"Tel. 081-834-3127, 02-216-6931","status":""},{"room":"138/178","name":"คุณสุกานดา และ คุณอนุวัตร  ลีวิสุทธิกุล","tel":"Tel. 083-976-8484, 089-311-5509, 032-254-655","status":""},{"room":"138/179","name":"คุณพัชรา  บำรุงสงฆ์","tel":"Tel. 081-807-9075","status":""},{"room":"138/180","name":"คุณนิศากร พานิช","tel":"Tel. 081-677-7788","status":""},{"room":"138/181","name":"คุณไชยรัตน์ พวงศิริ","tel":"Tel. 081-9487020","status":""},{"room":"138/182","name":"คุณอาทร สุทธิวราภิรักษ์","tel":"Tel. 098-902-8999 086-306-1881,081-902-1010","status":""},{"room":"138/183","name":"คุณบุษยา เลี่ยนอุดม","tel":"Tel. 083-103-0008   063-8262644","status":""},{"room":"138/184","name":"คุณพร   เลาหสุขเกษม","tel":"Tel. 081-649-6445, 02-234-688","status":""},{"room":"138/185","name":"คุณนพพร  ชีวินวงศ์ปฐม","tel":"Tel. 087-727-9288, 080-202-2279","status":""},{"room":"138/186","name":"คุณLily Nieh","tel":"","status":""},{"room":"138/187","name":"คุณวิไลลักษณ์ อาชาไกรสร และคุณดวงพร อุณหเทพารักษ์","tel":"Tel. 081-829-5363 ,02615-1732,02-6393111","status":""},{"room":"138/188","name":"คุณนุสรา และ คุณธิษณา   วาทีสาธกกิจ","tel":"Tel. 081-909-0269, 086-510-4040","status":""},{"room":"138/189","name":"คุณวิไลลักษณ์   ป้องอาณา","tel":"Tel. 089-870-6879","status":""},{"room":"138/190","name":"คุณจิรา พิจิตรศิริ","tel":"Tel. 0816498884","status":""},{"room":"138/191","name":"คุณคติชาติ สวัสดิรักษ์","tel":"Tel. 081-569-8033","status":""},{"room":"138/192","name":"คุณรุ้งนภา เลิศสุวรรณกุล","tel":"","status":""},{"room":"138/193","name":"คุณสุเทพ จันทรเมธีกุล","tel":"Tel. 085-415-4654 , 085-454-5145","status":""},{"room":"138/194","name":"คุณพรชัย โฆษิตสุรังคกุล","tel":"Tel. 086-1019009,","status":""},{"room":"138/195","name":"คุณวิชิต วรรณโชติผาเวช","tel":"Tel. 081-993-1242","status":""},{"room":"138/196","name":"คุณโสภณ เพิ่มศิริวัลลภ","tel":"Tel. 084-439-2671","status":""},{"room":"138/197","name":"คุณวิวรรธน์ สุราช","tel":"Tel. 089-889-3417","status":""},{"room":"138/198","name":"คุณพิษณุ สุนทรปิยะพันธ์","tel":"Tel. 0846694455","status":""},{"room":"138/199","name":"คุณวรรณี อมรสิริพาณิช และ คุณลลิดา  จิตรประทักษ์","tel":"Tel. 084-680-1911, 082-498-2730 082-462-4466","status":""},{"room":"138/200","name":"คุณJulia Nieh","tel":"","status":""},{"room":"138/201","name":"คุณจิรัฐยา เตชอัมพร","tel":"Tel. 095-664-6595","status":""},{"room":"138/202","name":"คุณสราวุธ  สุริยมงคล","tel":"Tel. 081-891-9822","status":""},{"room":"138/203","name":"นายคมกฤช ฉัตรบริรักษ์","tel":"Tel. 081-881-3682","status":""},{"room":"138/204","name":"คุณสุพจี ศรีเกษ","tel":"Tel. 089-170-9661,081-438-9714,081-956-9561","status":""},{"room":"138/205","name":"คุณสมศรี นิเทศนพกุล","tel":"Tel. 081-892-5819,081-968-7200,085-060-9618, 081-89258 19","status":""},{"room":"138/206","name":"คุณสุวรรณา  กังเกริกกุล","tel":"Tel. 080-2549994","status":""},{"room":"138/207","name":"คุณสุพัฒน์  รัตนศิริวิไล","tel":"Tel. 065-3989547","status":""},{"room":"138/208","name":"คุณพรชัย  ชยาบูรณ์","tel":"Tel. 087-610-7775","status":""},{"room":"138/209","name":"คุณปฏิมา  นิยมเสน","tel":"Tel. 086-8355877","status":""},{"room":"138/210","name":"นายพรชัย และนางวิภาดา กิตติโสภิดาดิษฐ์","tel":"Tel. 062-2598998","status":""},{"room":"138/211","name":"คุณเล็ก แซ่ดั่น","tel":"Tel. 081-8231782","status":""},{"room":"138/212","name":"คุณเอกชัย เพชรล่อเหลียน และ คุณสุพัตรา  กาญจนากร","tel":"Tel. 085-802-7744, 081-844-3206","status":""},{"room":"138/213","name":"คุณวิทวัธน์ วรปัญญา","tel":"Tel. 081-852-4565","status":""},{"room":"138/214","name":"คุณสมศรี สุดเสงี่ยม","tel":"Tel. 081-8167653,081-8151899","status":""},{"room":"138/215","name":"นายธนทัต ตีรวัฒนประภา","tel":"Tel. 094-9256666","status":"เจ้าของร่วม"},{"room":"138/216","name":"คุณกานต์ อมรสิริพาณิชย์","tel":"Tel. 081-645-0106","status":""},{"room":"138/217","name":"คุณเพิ่มเกียรติ์   ตั้งเจริญศิลป์","tel":"Tel. 081-886-4757","status":""},{"room":"138/218","name":"คุณพชรณัฐฎิ์ ชยณัฐพงศ์","tel":"Tel. 065-9569568","status":""},{"room":"138/219","name":"คุณวรพันธ์  เมนะเศวต","tel":"Tel. 02-314-6034, 081-267-3474 095-470-2035","status":""},{"room":"138/220","name":"คุณสมบูรณ์ ศุภนิมิตร์กุลกิจ","tel":"Tel. 081-878-8383,090-6766237","status":""},{"room":"138/221","name":"คุณวรรณาภรณ์ อุ่นอนงค์","tel":"Tel. 061-917-8646","status":""},{"room":"138/222","name":"คุณสวรินทร และ  คุณพุทธชาติ  ดำรงกิจชัยพร","tel":"Tel. 081-5715768","status":""},{"room":"138/223","name":"คุณไพศาล พูนทองพันธ์","tel":"Tel. 086-375-1650","status":""},{"room":"138/224","name":"คุณเบญจรัตน์ อังศุวารี","tel":"Tel. 086-4016108, 089-7368470","status":""},{"room":"138/225","name":"คุณไธพัฒน์ ภิรมย์โชติสิริ","tel":"Tel. 095-4235959","status":""},{"room":"138/226","name":"คุณสมศรี  และ  คุณปฏิมา  ชุณหสวัสดิกุล","tel":"Tel. 081-822-3129","status":""},{"room":"138/227","name":"คุณทิพสุดา อู่วุฒิพงษ์","tel":"Tel. 081-887-2926","status":""},{"room":"138/228","name":"คุณจุฑามาศ   อุดมพิทักษ์","tel":"Tel. 063-359-366","status":""},{"room":"138/229","name":"คุณอัมพร พฤฒิธาดา","tel":"Tel. 081-584-3347, 081-699-0695","status":""},{"room":"138/230","name":"คุณสมชาย เกตุมณี","tel":"Tel. 0818517209","status":""},{"room":"138/231","name":"คุณอัชฌาวดี เจียมบรรจง","tel":"Tel. 0651562289","status":""},{"room":"138/232","name":"คุณชลิดา สุระดม","tel":"Tel. 089-642-0666, 089-270-8898","status":""},{"room":"138/233","name":"คุณนรเทพ ชูจันทร์","tel":"Tel. 0819073277","status":""},{"room":"138/234","name":"คุณนภัค  แสงเพ็ชรส่อง","tel":"Tel. 089-897-0741 , 081-590-4040","status":""},{"room":"138/235","name":"คุณยุวดี นทีทวีวัฒน์","tel":"Tel. 081-4601999,081-5540333","status":""},{"room":"138/236","name":"นายจักริน นันทโพธิเดช","tel":"Tel. 080-7508558","status":""},{"room":"138/237","name":"คุณวิน   สุวรรณฤทธิ์","tel":"Tel. 087-4289444","status":""},{"room":"138/238","name":"คุณลลิตา  ปัญญาสว่างจิตร","tel":"Tel. 081-720-3900","status":""},{"room":"138/239","name":"คุณหทัยชนก เจริญยิ่ง","tel":"Tel. 081-584-8488","status":""},{"room":"138/240","name":"คุณอารี  โกมลเกษรักษ์ และ คุณรังสรรค์  รังสิมาภรณ์","tel":"Tel. 081-874-3051, 081-92-77421","status":""},{"room":"138/241","name":"คุณประพันธ์พงศ์ เอ็งอุทัยวัฒน์","tel":"Tel. 085-924-4299 , 042-222-848","status":""},{"room":"138/242","name":"คุณกชพรรณ ลาภโรจน์ไพบุลย์","tel":"Tel. 089-999-9921","status":""},{"room":"138/243","name":"คุณวัฒนา โรจนวิจิตรกุล","tel":"Tel. 081-857-5827","status":""},{"room":"138/244","name":"คุณอดิศักดิ์  ภัทรธำรง","tel":"Tel. 086-562-2435 , 086-562-2435 138/166","status":""},{"room":"138/245","name":"คุณชัชวาล ตั้งอดุลย์รัตน์","tel":"Tel. 081-393-2889","status":""},{"room":"138/246","name":"คุณอนันต์  ตั้งตรงเวชกิจ","tel":"Tel. 089-788-5757,082-8995757","status":""},{"room":"138/247","name":"คุณโรจ  สุวรรณโน","tel":"Tel. 089-645-3517 , 090-9615465","status":""},{"room":"138/248","name":"คุณศรัณย์ เตชะเสน","tel":"Tel. 081-174-4556 , 062-596-4009","status":""},{"room":"138/249","name":"คุณเพ็ชรพร  เชาวกิจเจริญ","tel":"Tel. 091-7954555","status":""},{"room":"138/250","name":"คุณธนภูมิ เชื้อวณิชย์","tel":"Tel. 089-845-7633, 081-760-2519","status":""},{"room":"138/251","name":"คุณชัยโรจน์ และ คุณสุวรรณา  ซึงสนธิพร","tel":"Tel. 081-494-1359 , 085-512-1617","status":""},{"room":"138/252","name":"คุณนุชนรา ทองธรรมชาติ","tel":"Tel. 085-346-4300","status":""},{"room":"138/253","name":"คุณธนากรณ์ พันธุ์พฤกษ์","tel":"Tel. 089-200-4461","status":""},{"room":"138/254","name":"คุณวิภาดา และ คุณพัทธนันท์ แสงวิจิตร","tel":"Tel. 081-888-9008","status":""},{"room":"138/255","name":"คุณภาวิมล จงอุทัยไพศาล","tel":"Tel. 081-983-9500","status":""},{"room":"138/256","name":"คุณเยาวลักษณ์ สัจภาพพิชิต","tel":"Tel. 091-79545555","status":""},{"room":"138/257","name":"คุณนฤมล จันทาภากุล","tel":"Tel. 092-2805945","status":""},{"room":"138/258","name":"คุณปรินัท เรืองทอง","tel":"Tel. 081-891-9494","status":""},{"room":"138/259","name":"คุณดวงพร วิเศษะภูติ","tel":"Tel. 087-9109245","status":""},{"room":"138/260","name":"คุณเกื้อกูล  วงศ์ภัทรกุล","tel":"Tel. 087-014-3414 , 086-663-1114","status":""},{"room":"138/261","name":"คุณศิรนรินทร์  บุญพัฒนสุนทร","tel":"Tel.  081-975-2805, 043-791-296","status":""},{"room":"138/262","name":"คุณวิทย์สันต์ และ คุณสุรีย์  จิรรัตนโสภา","tel":"Tel. 081-694-8243 , 080-585-3175","status":""},{"room":"138/263","name":"คุณมุกดา  นันทนาวุฒิ","tel":"Tel. 081-981-7881","status":""},{"room":"138/264","name":"คุณตรีนุช  เอี่ยมพงษ์ไพบูลย์","tel":"Tel. 081-578-5551 , 081-659-4505","status":""},{"room":"138/265","name":"คุณรัชฎา ครามะคำ","tel":"Tel. 081-702-3251","status":""},{"room":"138/266","name":"คุณนิธิศ เชื้อรังสรรค์","tel":"Tel. 089-646-8906 68/2","status":""},{"room":"138/267","name":"คุณชลธร ลิขิตาภรณ์","tel":"Tel. 081-821-9890, 089-779-0514","status":""},{"room":"138/268","name":"นางสาวอุตรา  บุญลือ","tel":"","status":""},{"room":"138/269","name":"คุณกิตติยา เอ็ฟฟานส และ Mr.Michael Evans","tel":"Tel. 086-897-1860","status":""},{"room":"138/270","name":"คณธานินทร์ สมบูรณ์","tel":"","status":""},{"room":"138/271","name":"คุณทิม    เมนะเศวต","tel":"Tel. 083-431-4463 , 02-215-6094","status":""},{"room":"138/272","name":"คุณศุภสิทธิ์  วิศิษฐ์รัศมีวงศ์","tel":"Tel. 089-7811269","status":""},{"room":"138/273","name":"คุณสุพร ตรีพงษ์กรุณา","tel":"Tel. 083-701-1187","status":""},{"room":"138/274","name":"คุณสุพร ตรีพงษ์กรุณา","tel":"Tel. 083-701-1187","status":""},{"room":"138/275","name":"คุณณาศิส วงศ์สรรคกร","tel":"Tel. 080-3333663","status":""},{"room":"138/276","name":"คุณปณิตา เฉลิมโชควิจิตร","tel":"Tel. 081-9120734","status":""},{"room":"138/277","name":"คุณกมลณัฐ สิทธิโชติ","tel":"Tel. 0830774134","status":""},{"room":"138/278","name":"คุณทศพล - คุณภิรวัฒน์ ปฏิธนาวรรณ","tel":"Tel. 081-899-2199","status":""},{"room":"138/279","name":"คุณนิสากร ชัชวาลพาณิชย์","tel":"Tel. 081-832-6723 , 02-806-5285 238","status":""},{"room":"138/280","name":"คุณพิริยกร กรพิทักษ์","tel":"Tel. 087-9712269 , 081-8681243","status":""},{"room":"138/281","name":"คุณพิริยกร กรพิทักษ์","tel":"","status":""},{"room":"138/282","name":"คุณบุษกร กรพิทักษ์","tel":"Tel. 081-824-8168","status":""},{"room":"138/283","name":"คุณพิริยกร กรพิทักษ์","tel":"Tel. 081-832-6723","status":""},{"room":"138/284","name":"คุณสุชาญ  เหล่าวีรวัฒน์ และ คุณสุวพิชญ์  จารุเรืองพันธ์","tel":"Tel. 081-614-3533,081-863-1283,02-690-5129 094-454-9956","status":""},{"room":"138/285","name":"คุณชมชื่น ศรีประเสริฐ","tel":"Tel. 092-2893645","status":""},{"room":"138/286","name":"คุณกมลทิพย์ ส่งตระกูล","tel":"Tel. 081-925-58000,089-248-2172","status":""},{"room":"138/287","name":"คุณกนกวรรณ บุญญพิสิฏฐ์","tel":"Tel. 061-2141415","status":""},{"room":"138/288","name":"คุณบัณฑิตา เลื่อนราม","tel":"Tel. 065-0366996","status":""},{"room":"138/289","name":"คุณจิรัชยาพร มิตรพันธ์พานิชย์","tel":"Tel. 081-6405041","status":""},{"room":"138/290","name":"คุณวินัสดา  แสงวณิช","tel":"Tel. 081-869-8493, 086-880-5610","status":""},{"room":"138/291","name":"คุณเพิ่มสุข และ คุณสายจินต์  อิสีประดิฐ","tel":"Tel. 081-580-5495, 081-425-6447","status":""},{"room":"138/292","name":"คุณวีระเดช  ธรรมเตโช","tel":"Tel. 089-109-7059, 089-615-6637","status":""},{"room":"138/293","name":"คุณธีรพงศ์ ธีรวิชญกูล","tel":"Tel. 081-8989223,038-612-825","status":""},{"room":"138/294","name":"คุณภัทรียา เทียนถาวร","tel":"Tel. 081-8868852,036-699322","status":""},{"room":"138/295","name":"คุณภัทร์ กิตติพงศ์พัฒน์","tel":"Tel. 098-868-0167","status":""},{"room":"138/296","name":"คุณณภัทร เชนยะวณิช","tel":"Tel. 062-3868998","status":""},{"room":"138/297","name":"คุณจันทร์เพ็ญ กูลแก้ว","tel":"","status":""},{"room":"138/298","name":"คุณสุทิน     วชิรพงศ์","tel":"Tel. 081-842-0394","status":""},{"room":"138/299","name":"คุณน้อมลักษณ์  ครองสกุลสุข","tel":"Tel. 089-200-4312, 076-304-222","status":""},{"room":"138/300","name":"คุณพงษ์สวัสดิ์ และ คุณกุสุมาลญ์   รัตนแสง","tel":"Tel. 081-261-0058, 043-761-299","status":""},{"room":"138/301","name":"คุณพุทธชาติ ดำรงกิจชัยพร","tel":"Tel. 138/222,382","status":""},{"room":"138/302","name":"Miss.THERESA JUI YUAN ALINE","tel":"Tel. 081-733-2003","status":""},{"room":"138/303","name":"คุณธเนศ ชาญด้วยกิจ","tel":"Tel. 081-3988400 138/383","status":""},{"room":"138/304","name":"คุณยุทธพล ปัญญาคำเลิศ","tel":"Tel. 081-694-8345","status":""},{"room":"138/305","name":"คุณคณิศร คุณากรโฆษิตสกุล","tel":"","status":""},{"room":"138/306","name":"คุณสมชาย  อึงพิทักษ์พันธุ์","tel":"Tel. 081-811-6806","status":""},{"room":"138/307","name":"คุณชัยยศ  ศิริวิบุลยกิติ","tel":"Tel. 081-852-1359,062-7825442","status":""},{"room":"138/308","name":"คุณวิสิษฐ์ วนชยางค์กูล","tel":"Tel. 081-9524239","status":""},{"room":"138/309","name":"คุณพยุงศักดิ์ พันธุ์พฤกษ์และคุณมนถวิล พันธุ์พฤกษ์","tel":"Tel. 081-826-9728, 02-588-2415","status":""},{"room":"138/310","name":"คุณสุมน  สิริโชติพล","tel":"Tel. 081-959-2669, 081-","status":""},{"room":"138/311","name":"คุณชัย  วีระธนาบุตร และ คุณสุภาพร  จุงสกุล","tel":"Tel. 081-755-1560","status":""},{"room":"138/312","name":"คุณชญานนท์ โพธาวนานนท์","tel":"Tel. 081-284-6261","status":""},{"room":"138/313","name":"คุณณัฐพิชา อัจฉริยวนิช","tel":"Tel. 085-159-7989","status":""},{"room":"138/314","name":"คุณบุญชัย กิจศิริลาภ","tel":"Tel. 081-616-7291","status":""},{"room":"138/315","name":"คุณสมชาย  คำพะนาง","tel":"Tel. 081-832-7581, 081-887-4451","status":""},{"room":"138/316 , 138/316","name":"คุณอารยา ทองธีรภาพ","tel":"","status":""},{"room":"138/317","name":"คุณพัชรี  ศาสตรวาหา","tel":"Tel. 081-623-6392","status":""},{"room":"138/318","name":"คุณเจตตฤณ ศิลา","tel":"Tel. 089-064-7997 089-770-0105,081-640-1411 02-953-8157","status":""},{"room":"138/319","name":"คุณสุรียรัตน์ กวินวงศ์โกวิท","tel":"Tel. 089-107-1155, 089-139-356,02-881-8822","status":""},{"room":"138/320","name":"คุณภัทรา พรประทีปเทวา","tel":"Tel. 081-633-1188 081-6682170","status":""},{"room":"138/321","name":"คุณปริย และคุณภัทรมน พลพิพัฒนพงศ์","tel":"Tel. 081-732-6777, 02-321-4715, 089-123-4715","status":""},{"room":"138/322","name":"คุณวสันต์ ศรีรัตนพงษ์","tel":"Tel. 081-826-5937","status":""},{"room":"138/323","name":"คุณสมโภชน์ กังวานธีรวัฒน์","tel":"Tel. 081-965-2805","status":""},{"room":"138/324","name":"คุณวิชัย - คุณสินีนาท รัตนภัณฑ์พาณิชย์","tel":"Tel. 0622591563","status":""},{"room":"138/325","name":"นางดวงพร หงสุรพันธ์","tel":"Tel. 081-9270276","status":""},{"room":"138/326","name":"คุณนงลักษณ์ นุตาลัย","tel":"Tel. 087-503-6362","status":""},{"room":"138/327","name":"คุณธิรนันท์ เจริญจารุวัฒน์","tel":"Tel. 081-5938384","status":""},{"room":"138/328","name":"คุณนภาพร และ คุณไพฑูรย์  เมฆอรุณเรือง","tel":"Tel. 084-737-1118","status":""},{"room":"138/329","name":"คุณบุษกร เฉลิมรัตนสกุล","tel":"Tel. 081-9047644","status":""},{"room":"138/330","name":"คุณวิสุธา วรสุชา","tel":"Tel. 081-8017380","status":""},{"room":"138/331","name":"คุณสุพรรณี  ประเสริฐวณิช","tel":"Tel. 085-9944659 081-816-1334","status":""},{"room":"138/332","name":"คุณภูริ ตันติยะกุล","tel":"","status":""},{"room":"138/333","name":"คุณหทัยรัตน์ พานิชกุล","tel":"Tel. 081-888-7050","status":""},{"room":"138/334","name":"คุณพลภัทร พรพิทักษ์ธรรม/คุณอัจจิมา เหมือนวงศ์","tel":"Tel. 080-0557999","status":""},{"room":"138/335","name":"คุณฐิติวุฒิ ชัยสวัสดิ์อารีย์","tel":"Tel. 081-838-9850","status":""},{"room":"138/336","name":"คุณชลลดา งามนิกุลชลิน","tel":"Tel. 086-0465330","status":""},{"room":"138/337","name":"คุณวันทนา กนกสุทธิวงศ์","tel":"Tel. 085-488-7896/085-150-3999 138/004","status":""},{"room":"138/338","name":"คุณหัทยา และ คุณสมบูรณ์   เพ็ชรเจริญ","tel":"Tel. 087-584-5717/081-780-7255/081-814-8705","status":""},{"room":"138/339","name":"คุณวิมล     ชินสว่างวัฒนกุล","tel":"Tel. 081-8395392,081-7519517","status":""},{"room":"138/340","name":"คุณอดิศักดิ์   ต่อสกุล","tel":"Tel. 082-673-6668","status":""},{"room":"138/341","name":"คุณเกรียงไกร ภูริวิทย์วัฒนา","tel":"Tel. 081-812-0324/","status":""},{"room":"138/342","name":"คุณสมศักดิ์  คุปต์นิรัติศัยกุล","tel":"Tel. 081-340-8880 138/343,357","status":""},{"room":"138/343","name":"คุณสมศักดิ์ คุปต์นิรัติศัยกุล","tel":"Tel. 085-111-0532/081-340-8880 138/342,357","status":""},{"room":"138/344","name":"คุณณัฏฐนันท์ บูรพาชีพ","tel":"Tel. 083-2","status":""},{"room":"138/345","name":"คุณอารียา เสียงจินดารัตน์","tel":"Tel. 093-551-5166","status":""},{"room":"138/346","name":"คุณทวีชัย  จำรัสธนสาร","tel":"Tel. 083-384-0339","status":""},{"room":"138/347","name":"คุณพณิชพัฒน์ เอกปณิธานพงศ์","tel":"Tel. 081-491-0119","status":""},{"room":"138/348","name":"คุณมาดี ภิบาลกุล","tel":"Tel. 090-9830801","status":""},{"room":"138/349","name":"คุณจันทร์จิรา เมฆาอภิรักษ์ และ คุณเกศินี วงศ์วโรทัย","tel":"Tel. 094-454-5593","status":""},{"room":"138/350","name":"คุณชณิศา  ปริญานุภาพ","tel":"Tel. 081-484-1581","status":""},{"room":"138/351","name":"คุณพลอยภัสสร เขมวิรัตน์","tel":"Tel. 0991562426","status":""},{"room":"138/352","name":"คุณจิรวุฒิ   ไชยประเสริฐ","tel":"Tel. 081-753-8558","status":""},{"room":"138/353","name":"คุณเพ็ญพิศ  รอดอนันต์","tel":"Tel. 083-0726111","status":""},{"room":"138/354","name":"คุณพิชามญชุ์ ศรีชัยสวัสดิ์","tel":"Tel. 0844999299","status":""},{"room":"138/355","name":"คุณวีระ  สิทธ์สุกใส","tel":"","status":""},{"room":"138/356","name":"คุณกันยา สิทธิ์สุกใส","tel":"Tel. 089-733-3627 138/355","status":""},{"room":"138/357","name":"คุณสมศักดิ์ และ คุณวิไล  คุปต์นิรัติศัยกุล","tel":"Tel. 081-340-8880 /085-111-0532 138/342,343","status":""},{"room":"138/358","name":"คุณนิติสิริ ประสาทกุล","tel":"Tel. 0816263046","status":""},{"room":"138/359","name":"คุณพิชญ  รุ่งเรืองวิโรจน์","tel":"Tel. 087-698-5432","status":""},{"room":"138/360","name":"คุณบัณฑูรย์ และคุณอรสา  ศิรินาวิน","tel":"Tel. 02-241-0531","status":""},{"room":"138/361","name":"คุณนิศากร พานิช","tel":"Tel. 081-611-1188","status":""},{"room":"138/362","name":"คุณปริวรรต กนิษฐะเสน","tel":"Tel. 081-623-4711/02-391-0739","status":""},{"room":"138/363","name":"คุณมัลลิการ์  โลหะพิพัฒนกุล","tel":"Tel. 089-299-9888 081595565","status":""},{"room":"138/364","name":"คุณมัลลิการ์  โลหะพิพัฒนกุล","tel":"Tel. 089-299-9888/081-899-9332","status":""},{"room":"138/365","name":"คุณอรุณี เอกวรรณ","tel":"Tel. 080-080-3666/02497-6195","status":""},{"room":"138/366","name":"คุณทรงพร   เสนากุล","tel":"Tel. 081-881-3985","status":""},{"room":"138/367","name":"คุณเฉลิมวุฒิ รุ่งกมล","tel":"Tel. 087-066-8222","status":""},{"room":"138/368","name":"คุณจารุวรรณ โอสถธนากร","tel":"Tel. 081-904-3556","status":""},{"room":"138/369","name":"คุณอภิชาติ ฉัตรธนาธรรม","tel":"Tel. 081-967-8944/083-965-9419","status":""},{"room":"138/370","name":"คุณธนชาต  จานทองธิติ","tel":"","status":""},{"room":"138/371","name":"คุณวรรณสิริ คุปต์นิรัติศัยกุล","tel":"","status":""},{"room":"138/372","name":"คุณอรวรรณ ชาญสันติ","tel":"Tel. 081-698-5508/074-233-258 138/373","status":""},{"room":"138/373","name":"คุณอรวรรณ ชาญสันติ","tel":"Tel. 081-698-5508-074-233-258 138/372","status":""},{"room":"138/374","name":"Chanchai Jorprasertkul","tel":"Tel. 092-2839511","status":""},{"room":"138/375","name":"คุณศิริรัตน์ ดีบุญชัย","tel":"Tel. 085-999-9130","status":""},{"room":"138/376","name":"คุณสุดาวรรณ พุฒิธีระโชติ","tel":"Tel. 081-559-1570","status":""},{"room":"138/377","name":"คุณอริสรา พรหมเผ่า","tel":"Tel. 089-011-9888/089-921-2289","status":""},{"room":"138/378","name":"คุณวรทัต กรรตุกิติ","tel":"","status":""},{"room":"138/379","name":"คุณบุญส่ง วนิชเวชารุ่งเรือง","tel":"","status":""},{"room":"138/380","name":"คุณการุญ พงศกรไพศาล","tel":"Tel. 083-224-1451","status":""},{"room":"138/381","name":"Khun.ITO NATSUHIKO","tel":"Tel. 081-816-7197","status":""},{"room":"138/382","name":"คุณพุทธชาติ  ดำรงกิจชัยพร","tel":"Tel. 081-571-5768 138/222,301","status":""},{"room":"138/383","name":"คุณปุณณภา ชาญด้วยกิจ","tel":"Tel. 083-8975353 138/303","status":""},{"room":"138/384","name":"คุณเอนก  บุญสัมพันธ์กิจ","tel":"Tel. 081-535-4328/080-737-0101","status":""},{"room":"138/385","name":"คุณสิริมา เตชทิพากร","tel":"Tel. 084-639-0007/085-072-0333 138/459","status":""},{"room":"138/386","name":"คุณธีรภัทร มงคลนาวิน และคุณอุรษา มงคลนาวิน","tel":"Tel. 081-825-2888","status":""},{"room":"138/387","name":"คุณยงยุทธ พงศ์ศิลามณี","tel":"Tel. 081-690-1255","status":""},{"room":"138/388","name":"คุณพวงผกา แหล๊ะตี","tel":"","status":""},{"room":"138/389","name":"คุณกีรติภัคญ์  บุญยิ่งสถิตย์","tel":"Tel. 081-456-2928/081-641-6716","status":""},{"room":"138/390","name":"คุณวิภา  วัชรพลาการ","tel":"Tel. 081-861-2020/081-865-1716","status":""},{"room":"138/391","name":"คุณวรลักษณ์ จตุวีรวงศ์","tel":"Tel. 081-943-4411","status":""},{"room":"138/392","name":"คุณยงยุทธ เฉลิมวิวัฒน์กิจ","tel":"Tel. 084-460-6048 089-787-8758,086-166-4661","status":""},{"room":"138/393","name":"คุณอัจฉรา เอกแสงศรี","tel":"Tel. 089-925-3156","status":""},{"room":"138/394","name":"คุณจุฑามาส เบ็ญจนิรัตน์","tel":"Tel. 084-961-6545","status":""},{"room":"138/395","name":"คุนอ้อมจิตร์ ฉินทองประเสริฐ","tel":"","status":""},{"room":"138/396","name":"คุณมธุรส  จำปาแดง","tel":"Tel. 092-842-8800,093-393-6515","status":""},{"room":"138/397","name":"คุณสินีนาฏ เสริมชีพ","tel":"Tel. 086-9749222 081-158-5252/089-2454159","status":""},{"room":"138/398","name":"นายณณน ณัฏปภาศิษษ์","tel":"Tel. 096-145-1546","status":""},{"room":"138/399","name":"คุณทิวาพร เตียเอี่ยมดี","tel":"Tel. 091-467-2555,092-6219999","status":""},{"room":"138/400","name":"บริษัท พีเอ็ม แมนเนจเม้น จำกัด","tel":"Tel. 081-857-0560,081-9958828","status":""},{"room":"138/401","name":"คุณวิระ และ คุณสุพัตรา  คงศิริกร","tel":"Tel. 089-907-1750","status":""},{"room":"138/402","name":"คุณรุ่งทิพย์ พินิจกิจ","tel":"Tel. 085-6055063","status":""},{"room":"138/403","name":"คุณสำเนา นพพันธ์","tel":"Tel. 086-9804908","status":""},{"room":"138/404","name":"คุณอภิชาติ รุ่งนพคุณศรี","tel":"Tel. 081-913-7663","status":""},{"room":"138/405","name":"คุณณิชา ซึงสนธิพร","tel":"Tel. 085-512-1617","status":""},{"room":"138/406","name":"คุณณัชริน และ คุณปิ่นณิชา คุณ จณิสดา  สกุลสำเภาพล","tel":"Tel. 02-373-2057","status":""},{"room":"138/407","name":"คุณชาตรี แสงหลี","tel":"Tel. 081-894-4142/081-797-5587","status":""},{"room":"138/408","name":"คุณวรกิจ ไวทยะวานิชกุล","tel":"Tel. 089-768-8889/02-526-1580","status":""},{"room":"138/409","name":"คุณฤทธิ์  เหราบัตย์","tel":"Tel. 081-840-1562/086-300-3099","status":""},{"room":"138/410","name":"คุณฮากีม เบ็ญราฮีม","tel":"Tel. 080-0655564","status":""},{"room":"138/411","name":"คุณอนุชา  เตชะนิธิสวัสดิ์","tel":"Tel. 081-811-2811","status":""},{"room":"138/412","name":"คุณอนุชา  เตชะนิธิสวัสดิ์","tel":"Tel. 081-811-2811","status":""},{"room":"138/413","name":"คุณพานิชย์ อภิกุลประภา","tel":"Tel. 0819868259","status":""},{"room":"138/414","name":"คุณวิพุธ กอจรัญจิตต์","tel":"Tel. 093-541-5326 081-614-3065","status":""},{"room":"138/415","name":"คุณสุภารัตน์  จันพายเพ็ชร","tel":"Tel. 081-830-8398","status":""},{"room":"138/416","name":"คุณ เจริญ ใช้คล่องกิจ","tel":"Tel. 098-949-4256","status":""},{"room":"138/417","name":"คุณจันท์ฤดี อัครวิบุลย์","tel":"","status":""},{"room":"138/418","name":"คุณลิสา กุลาเลิศ","tel":"Tel. 081-396-5941/086-992-0606","status":""},{"room":"138/419","name":"คุณนิราภร ชมพูทวีป","tel":"Tel. 089-202-0126","status":""},{"room":"138/420","name":"คุณนราทิพย์  ชุติวงศ์","tel":"Tel. 081-818-6234","status":""},{"room":"138/421","name":"คุณสุเมธ หล่อมโนเมธี","tel":"Tel. 089-482-2266/02-22","status":""},{"room":"138/422","name":"คุณทิวาพร เตียเอี่ยมดี","tel":"","status":""},{"room":"138/423","name":"คุณระวีวรรณ  วีระนราวัฒน์","tel":"Tel. 081-927-6535/02-436-3101","status":""},{"room":"138/424","name":"คุณณัฐวุฒิ และ นนทพรรธน์  กันตถาวร","tel":"Tel. 081-987-9822,0805480288","status":""},{"room":"138/425","name":"คุณธวัทชัย  โรจนะโชติกุล","tel":"Tel. 081-716-6668","status":""},{"room":"138/426","name":"คุณภัครภัสสร์   แก้วธรรม","tel":"Tel. 082-466-5599 085-696-9966","status":""},{"room":"138/427","name":"คุณพูลศักดิ์ อนันตกุล  และคุณพวงผกา  แซ่ตั้ง","tel":"Tel. 089-022-3535/081-870-5882","status":""},{"room":"138/428","name":"คุณอำพร เจริญสมศักดิ์","tel":"Tel. 098-6698787","status":"เจ้าของร่วม"},{"room":"138/429","name":"คุณตาคลี มัชฌิมานนท์","tel":"Tel. 091-7383777/085-4891764","status":""},{"room":"138/430","name":"คุณกัญญ์วารัญ ณัฐชาวิโรจน์","tel":"Tel. 081-309-7468/094-929-3692","status":""},{"room":"138/431","name":"คุณพรรณทิพา ไสน","tel":"Tel. 089-6044090 089-8347997","status":""},{"room":"138/432","name":"คุณสมศักดิ์  วงษ์ดรุณีย์","tel":"Tel. 081-852-5233 089-2462935","status":""},{"room":"138/433","name":"คุณไพบูลย์ ชีวะวุฒิวัฒนวิทย์","tel":"Tel. 089-815-7612","status":""},{"room":"138/434","name":"คุณวิวัฒน์ เกษตรเสริมวิริยะ","tel":"Tel. 083-9029534","status":""},{"room":"138/435","name":"คุณวไลพรรณ ปึงพิพัฒน์ตระกูล","tel":"Tel. 084-042-1999","status":""},{"room":"138/436","name":"คุณแสงติกาญ และ คุณแสงกนก  ศรีวีระวานิชกุล","tel":"Tel. 084-004-2500/081-829-1921","status":""},{"room":"138/437","name":"คุณณัฎฐพล เผด็จสุวันนุกูล","tel":"Tel. 085-496-4222","status":""},{"room":"138/438","name":"คุณอัญชิษฐ์ สิทธิกูล","tel":"Tel. 081-499-0244","status":""},{"room":"138/439","name":"คุณกำลูน รัตนะพิสิฐ","tel":"Tel. 081-8914658 79","status":""},{"room":"138/440","name":"คุณสิรวิชณ์ และ คุณณัฐปภัสร์ สิรบริพันธกุล","tel":"","status":""},{"room":"138/441","name":"คุณสิรวิชณ์ และ คุณณัฐปภัสร์  สิรบริพันธกุล","tel":"Tel. 081-671-1252","status":""},{"room":"138/442","name":"คุณคุณัชญ์ชญา และ คุณสมชาย  สันติวิริยผดุง","tel":"Tel. 02-319-3875/081-934-4998","status":""},{"room":"138/443","name":"คุณเนตรนัดดา ลุณพัฒน์และคุณขจรฤทธิ์ ลุณพัฒน์","tel":"Tel. 063-3964155","status":""},{"room":"138/444","name":"คุณศุภสุดา โชสิวสกุล","tel":"Tel. 0809566245","status":""},{"room":"138/445","name":"คุณกวิน สู่พานิช","tel":"Tel. 086-559-7917","status":""},{"room":"138/446","name":"คุณปริญญา คุณจินตนา สุนทราภรณ์ชัย","tel":"Tel. 089-733-7535 138/80","status":""},{"room":"138/447","name":"คุณสุษุมน พร้อมเชื้อแก้ว","tel":"Tel. 081-819-8618/081-616-3370","status":""},{"room":"138/448","name":"คุณเอกชัย เพชรล่อเหลียน","tel":"","status":""},{"room":"138/449","name":"คุณโอกาส ไทยพิสุทธิกุล","tel":"Tel. 081-9387087","status":""},{"room":"138/450","name":"คุณทอฝัน แหล๊ะตี","tel":"Tel. 088-7847489","status":""},{"room":"138/451","name":"คุณสุวรรณี ว่องพิชิตกุล","tel":"Tel. 081-801-3803 0991562426 099-495-1942","status":""},{"room":"138/452","name":"คุณอุไรวรรณ  ซึงตระการกุล","tel":"Tel. 061-145-9659 062-692-9554 138/84","status":""},{"room":"138/453","name":"คุณศวิตา แก้วเย็น","tel":"Tel. 081-951-3162","status":""},{"room":"138/454","name":"คุณธีรพงศ์ ตุนาค","tel":"Tel. 0871503030","status":""},{"room":"138/455","name":"คุณศุภสิทธิ์ เจียรนัยศิลป์","tel":"Tel. 0638296956","status":""},{"room":"138/456","name":"คุณบุญมี ธมโชติพงศ์","tel":"Tel. 081-944-3301","status":""},{"room":"138/457","name":"คุณวรรณวดี ชีวินวนกิจกุล","tel":"Tel. 081-835-3992","status":""},{"room":"138/458","name":"คุณธนาภรณ์ แสงสว่าง","tel":"Tel. 082-013-2330/02-613-3368","status":""},{"room":"138/459","name":"คุณสิริมา เตชทิพากร","tel":"Tel. 084-639-0007/085-072-03 138/385","status":""},{"room":"138/460","name":"คุณแจ่มจันทร์  ลิ้มรัตนเมฆา","tel":"Tel. 081-691-9393/081-979-8919","status":""},{"room":"138/461","name":"คุณบุญส่ง  ระหว่างบ้าน","tel":"Tel. 087-083-7350","status":""},{"room":"138/462","name":"คุณศศิพิมพ์  บุณยินทุ","tel":"Tel. 081-8476484","status":""},{"room":"138/463","name":"คุณณัฏฐพล   เผด็จสุวันนุกูล","tel":"Tel. 0854964222","status":""},{"room":"138/464","name":"คุณมนินธ์  สุทธิวัฒนานิติ","tel":"Tel. 081-816-1609","status":""},{"room":"138/465","name":"คุณบรรเจอด หวังชาลาบวร","tel":"Tel. 081-570-4077/085-803-1299","status":""},{"room":"138/466","name":"คุณนัตตินาพร นุ่นเกลี้ยง","tel":"","status":""},{"room":"138/467","name":"คุณวันเพ็ญ ธารณธรรม","tel":"Tel. 081-502-8283","status":""},{"room":"138/468","name":"คุณไกรวิชญ์  คูณมี","tel":"Tel. 082-567-443/081-495-6116","status":""},{"room":"138/469","name":"คุณประวิทย์ และ คุณชฎารัตน์  อินทรสุขุม","tel":"Tel. 081-810-2505/089-930-8033","status":""},{"room":"138/470","name":"คุณศิริลักษณ์ วิสุทธิเทพกุล-คุณอัคคฤทธิ์ กิตติโชติทรัพย์","tel":"Tel. 081-856-8558","status":""},{"room":"138/471","name":"คุณสุธาธร  ฝันเซียน","tel":"","status":""},{"room":"138/472","name":"คุณมาโนช พันธุ์พฤกษ์","tel":"Tel. 089-873-5307","status":""},{"room":"138/473","name":"คุณนำพล เหล่าศศิธร","tel":"Tel. 081-119-6555","status":""},{"room":"138/474","name":"คุณสมพงษ์ อัศววงศ์เกษม","tel":"Tel. 081-616-3576","status":""},{"room":"138/475","name":"คุณภาณุมาศ เดชอาคม และคุณภุชงค์ เดชอาคม","tel":"Tel. 089-125-0979/02-403-8088","status":""},{"room":"138/476","name":"คุณบุลเสฏฐ์ มณีชัยฤทธิ์ คุณสิริมนต์ กอไพศาล","tel":"Tel. 093-656-9594","status":""},{"room":"138/477","name":"บริษัท อนันดา ดีเวลลอปเม้นท์ จำกัด (มหาชน)","tel":"Tel.","status":""},{"room":"138/478","name":"บริษัท อนันดา ดีเวลลอปเม้นท์ ทู จำกัด","tel":"Tel.","status":""},{"room":"138/479","name":"บริษัท อนันดา ดีเวลลอปเม้นท์  จำกัด","tel":"Tel. 02-3171155","status":""},{"room":"138/480","name":"บริษัท อนันดา  ดีเวลลอปเม้นท์  ทู  จำกัด","tel":"Tel. 0-2312-4717-18","status":""},{"room":"138/481","name":"บริษัท อาร์ทีเอช คอนสตรัคชั่น จำกัด","tel":"Tel. 02-735-1020","status":""},{"room":"138/482 , 138/482","name":"บริษัท ดิเอเจ้นท์ (พรอพเพอร์ตี้ เอ็กซ์เพิร์ท) จำกัด","tel":"Tel. 0-2655-1177","status":""},{"room":"138/483","name":"บุคคลภายนอก","tel":"","status":""},{"room":"138/484","name":"บริษัท โทรคมนาคมแห่งชาติ จำกัด (มหาชน)","tel":"","status":""}];
+
+// State
+let selectedRoom = null;
+let parcels = [];
+let currentFilter = 'all';
+let confirmTarget = null;
+
+function load() {
+  try {
+    const saved = localStorage.getItem('iq_parcels');
+    if (saved) parcels = JSON.parse(saved);
+  } catch(e) {}
+}
+function save() {
+  localStorage.setItem('iq_parcels', JSON.stringify(parcels));
+}
+
+const roomSearch = document.getElementById('room-search');
+const roomResults = document.getElementById('room-results');
+roomSearch.addEventListener('input', renderRooms);
+
+function renderRooms() {
+  const q = roomSearch.value.trim().toLowerCase();
+  let list = RESIDENTS;
+  if (q) list = RESIDENTS.filter(r => r.room.toLowerCase().includes(q) || r.name.toLowerCase().includes(q));
+  if (list.length === 0) { roomResults.innerHTML = '<div class="no-results">ไม่พบห้องที่ค้นหา</div>'; return; }
+  const show = q ? list.slice(0, 100) : list.slice(0, 60);
+  roomResults.innerHTML = show.map(r => `
+    <div class="room-item ${selectedRoom && selectedRoom.room === r.room ? 'selected' : ''}" onclick="selectRoom(${JSON.stringify(r).replace(/"/g, '&quot;')})">
+      <span class="room-num">${r.room}</span>
+      <div>
+        <div class="room-name">${r.name}</div>
+        ${r.tel ? `<div class="room-tel">${r.tel}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+  if (!q) roomResults.innerHTML += `<div class="no-results" style="padding:12px">พิมพ์เพื่อค้นหา... (แสดง ${show.length}/${RESIDENTS.length})</div>`;
+}
+
+function selectRoom(r) {
+  selectedRoom = r;
+  document.getElementById('sel-num').textContent = r.room;
+  document.getElementById('sel-name').textContent = r.name;
+  document.getElementById('selected-card').classList.remove('empty');
+  document.getElementById('btn-add').disabled = false;
+  renderRooms();
+}
+
+function addParcel() {
+  if (!selectedRoom) return;
+  const type = document.getElementById('parcel-type').value;
+  const courier = document.getElementById('parcel-courier').value;
+  const note = document.getElementById('parcel-note').value.trim();
+  parcels.unshift({ id: Date.now(), room: selectedRoom.room, name: selectedRoom.name, tel: selectedRoom.tel, type, courier, note, status: 'waiting', addedAt: new Date().toISOString(), receivedAt: null });
+  save(); renderParcels(); updateStats();
+  document.getElementById('parcel-note').value = '';
+  toast(`✅ บันทึกพัสดุ ${selectedRoom.room} แล้ว`, 'success');
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderParcels();
+}
+
+document.getElementById('search-parcel').addEventListener('input', renderParcels);
+
+function renderParcels() {
+  const q = document.getElementById('search-parcel').value.trim().toLowerCase();
+  let list = parcels;
+  if (currentFilter === 'waiting') list = list.filter(p => p.status === 'waiting');
+  if (currentFilter === 'received') list = list.filter(p => p.status === 'received');
+  if (q) list = list.filter(p => p.room.toLowerCase().includes(q) || p.name.toLowerCase().includes(q));
+  const el = document.getElementById('parcel-list');
+  if (list.length === 0) { el.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>ไม่มีรายการพัสดุ</p></div>`; return; }
+  el.innerHTML = list.map(p => {
+    const dt = new Date(p.addedAt);
+    const timeStr = dt.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const isReceived = p.status === 'received';
+    const recvStr = p.receivedAt ? new Date(p.receivedAt).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    return `<div class="parcel-card ${isReceived ? 'received' : ''}" data-id="${p.id}">
+      <div class="parcel-status-icon ${isReceived ? 'status-received' : 'status-waiting'}">${isReceived ? '✅' : '⏳'}</div>
+      <div class="parcel-info">
+        <div class="parcel-top">
+          <span class="parcel-room">${p.room}</span>
+          <span class="parcel-resident">${p.name}</span>
+          <span class="parcel-type-badge">${p.type}</span>
+          ${isReceived ? `<span class="badge-received">รับแล้ว</span>` : `<span class="badge-waiting">รอรับ</span>`}
+        </div>
+        <div class="parcel-meta">
+          <span>📅 เข้า: ${timeStr}</span>
+          ${p.courier ? `<span>🚚 ${p.courier}</span>` : ''}
+          ${p.tel ? `<span>📞 ${p.tel}</span>` : ''}
+          ${recvStr ? `<span>✅ รับ: ${recvStr}</span>` : ''}
+        </div>
+        ${p.note ? `<div class="parcel-note">💬 ${p.note}</div>` : ''}
+        ${p.photos && p.photos.length > 0 ? `<div class="parcel-photos">${p.photos.map((ph,pi) => `<img class="parcel-photo-thumb" src="${ph}" onclick="openLightbox('${ph}','${p.room} — รูปที่ ${pi+1}')" title="ดูรูป">`).join('')}</div>` : ''}
+      </div>
+      <div class="parcel-actions">
+        ${!isReceived ? `<button class="btn-confirm" onclick="openConfirm(${p.id})">✅ รับแล้ว</button>` : ''}
+        <button class="btn-delete" title="ลบ" onclick="deleteParcel(${p.id})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openConfirm(id) {
+  const p = parcels.find(x => x.id === id);
+  if (!p) return;
+  confirmTarget = id;
+  document.getElementById('modal-room').textContent = p.room;
+  document.getElementById('modal-name').textContent = p.name;
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modal').style.display = 'none'; confirmTarget = null; }
+function confirmReceive() {
+  const p = parcels.find(x => x.id === confirmTarget);
+  if (!p) return;
+  p.status = 'received'; p.receivedAt = new Date().toISOString();
+  save(); renderParcels(); updateStats(); closeModal();
+  toast(`✅ ยืนยัน ${p.room} รับพัสดุแล้ว`, 'success');
+}
+function deleteParcel(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  parcels = parcels.filter(p => p.id !== id);
+  save(); renderParcels(); updateStats();
+}
+function updateStats() {
+  const waiting = parcels.filter(p => p.status === 'waiting').length;
+  const received = parcels.filter(p => p.status === 'received').length;
+  document.getElementById('stat-waiting').textContent = `${waiting} รอรับ`;
+  document.getElementById('stat-received').textContent = `${received} รับแล้ว`;
+}
+let toastTimeout;
+function toast(msg, type = 'success') {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  clearTimeout(toastTimeout);
+  const el = document.createElement('div');
+  el.className = `toast ${type}`; el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimeout = setTimeout(() => el.remove(), 3000);
+}
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+// HISTORY
+let histPage = 1;
+const HIST_PAGE_SIZE = 50;
+let histSort = { field: 'addedAt', dir: -1 };
+
+function openHistory() { histPage = 1; document.getElementById('history-modal').style.display = 'flex'; renderHistory(); }
+function closeHistory() { document.getElementById('history-modal').style.display = 'none'; }
+
+function getHistFiltered() {
+  const q = (document.getElementById('hist-search').value || '').trim().toLowerCase();
+  const status = document.getElementById('hist-status').value;
+  const dateFrom = document.getElementById('hist-date-from').value;
+  const dateTo = document.getElementById('hist-date-to').value;
+  return parcels.filter(p => {
+    if (q && !p.room.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return false;
+    if (status && p.status !== status) return false;
+    if (dateFrom) { const d = new Date(p.addedAt); d.setHours(0,0,0,0); if (d < new Date(dateFrom)) return false; }
+    if (dateTo) { const d = new Date(p.addedAt); if (d > new Date(dateTo + 'T23:59:59')) return false; }
+    return true;
+  }).sort((a, b) => {
+    const va = a[histSort.field] || ''; const vb = b[histSort.field] || '';
+    return va < vb ? -histSort.dir : va > vb ? histSort.dir : 0;
+  });
+}
+
+function sortHistory(field) {
+  if (histSort.field === field) histSort.dir *= -1; else { histSort.field = field; histSort.dir = -1; }
+  histPage = 1; renderHistory();
+}
+
+function renderHistory() {
+  const filtered = getHistFiltered();
+  const total = filtered.length;
+  const waiting = filtered.filter(p => p.status === 'waiting').length;
+  const received = filtered.filter(p => p.status === 'received').length;
+  document.getElementById('hist-summary').innerHTML = `
+    <div class="sum-item"><div class="sum-label">ทั้งหมด</div><div class="sum-value" style="color:var(--text)">${total}</div></div>
+    <div class="sum-item"><div class="sum-label">รอรับ</div><div class="sum-value" style="color:var(--yellow)">${waiting}</div></div>
+    <div class="sum-item"><div class="sum-label">รับแล้ว</div><div class="sum-value" style="color:var(--green)">${received}</div></div>`;
+  const totalPages = Math.max(1, Math.ceil(total / HIST_PAGE_SIZE));
+  if (histPage > totalPages) histPage = totalPages;
+  const page = filtered.slice((histPage - 1) * HIST_PAGE_SIZE, histPage * HIST_PAGE_SIZE);
+  const tbody = document.getElementById('hist-tbody');
+  const empty = document.getElementById('hist-empty-state');
+  if (page.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; }
+  else {
+    empty.style.display = 'none';
+    tbody.innerHTML = page.map(p => {
+      const addedStr = new Date(p.addedAt).toLocaleString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const recvStr = p.receivedAt ? new Date(p.receivedAt).toLocaleString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+      const badge = p.status === 'received' ? `<span class="hist-badge-received">✅ รับแล้ว</span>` : `<span class="hist-badge-waiting">⏳ รอรับ</span>`;
+      return `<tr><td class="room-col">${p.room}</td><td class="name-col">${p.name}</td><td>${p.type}</td><td>${p.courier || '—'}</td><td class="time-col">${addedStr}</td><td class="time-col">${recvStr}</td><td>${badge}</td><td style="color:var(--text2);font-size:12px">${p.note || '—'}</td></tr>`;
+    }).join('');
+  }
+  ['room','addedAt','receivedAt'].forEach(f => {
+    const el = document.getElementById('sort-' + f);
+    if (!el) return;
+    const base = { room: 'ห้อง', addedAt: 'เวลาเข้า', receivedAt: 'เวลารับ' }[f];
+    el.textContent = base + (histSort.field === f ? (histSort.dir > 0 ? ' ↑' : ' ↓') : ' ↕');
+    el.className = 'sortable' + (histSort.field === f ? ' sort-active' : '');
+  });
+  const pag = document.getElementById('hist-pagination');
+  if (totalPages <= 1) { pag.innerHTML = `<span>แสดง ${total} รายการ</span>`; return; }
+  let pages = '';
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || Math.abs(i - histPage) <= 1) pages += `<button class="page-btn ${i === histPage ? 'active' : ''}" onclick="goHistPage(${i})">${i}</button>`;
+    else if (Math.abs(i - histPage) === 2) pages += `<span style="color:var(--text2)">…</span>`;
+  }
+  pag.innerHTML = `<span>แสดง ${(histPage-1)*HIST_PAGE_SIZE+1}–${Math.min(histPage*HIST_PAGE_SIZE, total)} จาก ${total} รายการ</span>
+    <button class="page-btn" onclick="goHistPage(${histPage-1})" ${histPage===1?'disabled':''}>‹</button>${pages}
+    <button class="page-btn" onclick="goHistPage(${histPage+1})" ${histPage===totalPages?'disabled':''}>›</button>`;
+}
+function goHistPage(p) { histPage = p; renderHistory(); document.querySelector('.history-table-wrap').scrollTop = 0; }
+
+function exportCSV() {
+  const filtered = getHistFiltered();
+  const BOM = '\uFEFF';
+  const headers = ['ชื่อลูกบ้าน','เลขห้อง','เวลาเข้า','เวลารับ','ประเภทพัสดุ','บริษัทขนส่ง','สถานะ','หมายเหตุ'];
+  const rows = filtered.map(p => {
+    const fmtDate = (iso) => { if (!iso) return ''; const d = new Date(iso); const pad = n => String(n).padStart(2,'0'); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()+543} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+    const esc = s => `"${(s||'').replace(/"/g,'""')}"`;
+    return [esc(p.name), esc(p.room), esc(fmtDate(p.addedAt)), esc(fmtDate(p.receivedAt)), esc(p.type), esc(p.courier||''), esc(p.status === 'received' ? 'รับแล้ว' : 'รอรับ'), esc(p.note||'')].join(',');
+  });
+  const csv = BOM + [headers.map(h => `"${h}"`).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const today = new Date();
+  a.href = url; a.download = `พัสดุ_IDEQQ_${today.getDate()}-${today.getMonth()+1}-${today.getFullYear()+543}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  toast('⬇️ Export สำเร็จ เปิดด้วย Excel ได้เลย', 'success');
+}
+document.getElementById('history-modal').addEventListener('click', function(e) { if (e.target === this) closeHistory(); });
+
+// PHOTO MODAL
+let phStream = null;
+let phCapturedPhotos = [];
+let phSelectedResident = null;
+let phSugIdx = -1;
+let phCurrentStep = 1;
+let phTimeInterval = null;
+
+function openPhotoModal() { document.getElementById('photo-modal').style.display = 'flex'; phResetAll(); }
+function closePhotoModal() { phStopCamera(); document.getElementById('photo-modal').style.display = 'none'; }
+
+function phGoStep(n) {
+  phCurrentStep = n;
+  document.getElementById('ppage-1').style.display = n === 1 ? 'block' : 'none';
+  document.getElementById('ppage-2').style.display = n === 2 ? 'flex' : 'none';
+  [1,2,3].forEach(i => { const el = document.getElementById('pstep-' + i); el.className = 'photo-step' + (i < n ? ' done' : i === n ? ' active' : ''); });
+}
+function phGoStep2() { if (!phSelectedResident) return; phGoStep(2); document.getElementById('ph-label-room').textContent = phSelectedResident.room; document.getElementById('ph-label-name').textContent = phSelectedResident.name; updatePhTime(); }
+function phGoStep1() { phStopCamera(); phGoStep(1); }
+function updatePhTime() { const el = document.getElementById('ph-label-time'); if (el) el.textContent = new Date().toLocaleString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+
+function onPhRoomInput() {
+  const q = document.getElementById('ph-room').value.trim().toLowerCase();
+  const sug = document.getElementById('ph-room-sug');
+  phSelectedResident = null;
+  document.getElementById('ph-resident-preview').classList.remove('show');
+  document.getElementById('btn-ph-next').disabled = true;
+  if (!q) { sug.style.display = 'none'; return; }
+  const matches = RESIDENTS.filter(r => r.room.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { sug.style.display = 'none'; return; }
+  sug.innerHTML = matches.map((r, i) => `<div class="room-suggestion-item" onmousedown="phSelectResident(${JSON.stringify(r).replace(/"/g,'&quot;')})" data-idx="${i}"><span class="sug-room">${r.room}</span><span class="sug-name">${r.name}</span></div>`).join('');
+  sug.style.display = 'block'; phSugIdx = -1;
+  const exact = RESIDENTS.find(r => r.room.toLowerCase() === q);
+  if (exact) phSelectResident(exact);
+}
+function onPhRoomKey(e) {
+  const sug = document.getElementById('ph-room-sug'); const items = sug.querySelectorAll('.room-suggestion-item');
+  if (e.key === 'ArrowDown') { phSugIdx = Math.min(phSugIdx+1, items.length-1); phHighlight(items); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { phSugIdx = Math.max(phSugIdx-1, 0); phHighlight(items); e.preventDefault(); }
+  else if (e.key === 'Enter' && phSugIdx >= 0 && items[phSugIdx]) items[phSugIdx].dispatchEvent(new Event('mousedown'));
+  else if (e.key === 'Escape') sug.style.display = 'none';
+}
+function phHighlight(items) { items.forEach((el,i) => el.style.background = i === phSugIdx ? 'rgba(251,191,36,0.15)' : ''); if (items[phSugIdx]) items[phSugIdx].scrollIntoView({ block: 'nearest' }); }
+function phSelectResident(r) {
+  phSelectedResident = r; document.getElementById('ph-room').value = r.room; document.getElementById('ph-room-sug').style.display = 'none';
+  const prev = document.getElementById('ph-resident-preview'); prev.classList.add('show');
+  document.getElementById('ph-prev-room').textContent = r.room; document.getElementById('ph-prev-name').textContent = r.name; document.getElementById('ph-prev-tel').textContent = r.tel || '';
+  document.getElementById('btn-ph-next').disabled = false;
+}
+function changePhQty(d) { const el = document.getElementById('ph-qty'); el.value = Math.max(1, Math.min(99, parseInt(el.value||1) + d)); }
+
+async function phStartCamera() {
+  try {
+    phStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    const video = document.getElementById('ph-video');
+    video.srcObject = phStream; video.style.display = 'block'; video.play();
+    document.getElementById('ph-cam-placeholder').style.display = 'none';
+    document.getElementById('ph-guides').style.display = 'block';
+    document.getElementById('ph-label-live').classList.add('show');
+    document.getElementById('ph-ctrl-start').style.display = 'none';
+    document.getElementById('ph-ctrl-live').style.display = 'flex';
+    updatePhTime(); phTimeInterval = setInterval(updatePhTime, 10000);
+  } catch(e) { toast('ไม่สามารถเปิดกล้องได้: ' + e.message, 'error'); }
+}
+function phStopCamera() {
+  if (phStream) { phStream.getTracks().forEach(t => t.stop()); phStream = null; }
+  clearInterval(phTimeInterval);
+  const video = document.getElementById('ph-video'); video.style.display = 'none'; video.srcObject = null;
+  if (phCapturedPhotos.length === 0) { document.getElementById('ph-cam-placeholder').style.display = 'block'; document.getElementById('ph-label-live').classList.remove('show'); document.getElementById('ph-guides').style.display = 'none'; }
+  document.getElementById('ph-ctrl-start').style.display = 'flex'; document.getElementById('ph-ctrl-live').style.display = 'none';
+}
+function phSnap() {
+  const video = document.getElementById('ph-video'); const canvas = document.getElementById('ph-canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0);
+  if (phSelectedResident) {
+    const h = canvas.height; const grad = ctx.createLinearGradient(0, h*0.55, 0, h); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = grad; ctx.fillRect(0, h*0.55, canvas.width, h*0.45);
+    const scale = canvas.width / 600; ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(26*scale)}px "IBM Plex Mono", monospace`; ctx.fillText(phSelectedResident.room, 20*scale, h - 52*scale);
+    ctx.font = `${Math.round(16*scale)}px "Noto Sans Thai", sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(phSelectedResident.name, 20*scale, h - 28*scale);
+    const now = new Date().toLocaleString('th-TH', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }); ctx.font = `${Math.round(13*scale)}px "IBM Plex Mono", monospace`; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(now, 20*scale, h - 8*scale);
+  }
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const flash = document.getElementById('ph-flash'); flash.classList.add('flash'); setTimeout(() => flash.classList.remove('flash'), 120);
+  phAddPhoto(dataUrl); document.getElementById('ph-add-more-btn').style.display = 'flex';
+}
+function phFileUpload(e) {
+  Array.from(e.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new window.Image(); img.onload = () => {
+        const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+        if (phSelectedResident) {
+          const h = canvas.height; const w = canvas.width; const grad = ctx.createLinearGradient(0, h*0.55, 0, h); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.82)'); ctx.fillStyle = grad; ctx.fillRect(0, h*0.55, w, h*0.45);
+          const scale = w / 600; ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(26*scale)}px monospace`; ctx.fillText(phSelectedResident.room, 20*scale, h - 52*scale);
+          ctx.font = `${Math.round(15*scale)}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(phSelectedResident.name, 20*scale, h - 30*scale);
+          const now = new Date().toLocaleString('th-TH', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }); ctx.font = `${Math.round(12*scale)}px monospace`; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(now, 20*scale, h - 10*scale);
+        }
+        phAddPhoto(canvas.toDataURL('image/jpeg', 0.85)); document.getElementById('ph-add-more-btn').style.display = 'flex';
+      }; img.src = ev.target.result;
+    }; reader.readAsDataURL(file);
+  }); e.target.value = '';
+}
+function phAddMore() { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) phStartCamera(); else document.getElementById('ph-file-input').click(); }
+function phAddPhoto(dataUrl) {
+  phCapturedPhotos.push(dataUrl); renderPhStrip(); document.getElementById('btn-ph-save').disabled = false;
+  document.getElementById('ph-cam-placeholder').style.display = 'none'; document.getElementById('ph-label-live').classList.add('show');
+}
+function renderPhStrip() {
+  const strip = document.getElementById('ph-strip'); const addBtn = document.getElementById('ph-add-more-btn');
+  strip.querySelectorAll('.photo-thumb').forEach(el => el.remove());
+  phCapturedPhotos.forEach((url, i) => {
+    const div = document.createElement('div'); div.className = 'photo-thumb';
+    div.innerHTML = `<img src="${url}" onclick="openLightbox('${url}','รูปที่ ${i+1}')"><button class="del-btn" onclick="phDeletePhoto(${i})">✕</button>`;
+    strip.insertBefore(div, addBtn);
+  });
+}
+function phDeletePhoto(i) {
+  phCapturedPhotos.splice(i, 1); renderPhStrip();
+  if (phCapturedPhotos.length === 0) { document.getElementById('btn-ph-save').disabled = true; document.getElementById('ph-add-more-btn').style.display = 'none'; if (!phStream) { document.getElementById('ph-cam-placeholder').style.display = 'block'; document.getElementById('ph-label-live').classList.remove('show'); } }
+}
+function phSaveAll() {
+  if (!phSelectedResident || phCapturedPhotos.length === 0) return;
+  const qty = parseInt(document.getElementById('ph-qty').value) || 1;
+  const type = document.getElementById('ph-type').value; const courier = document.getElementById('ph-courier').value; const note = document.getElementById('ph-note').value.trim();
+  for (let i = 0; i < qty; i++) parcels.unshift({ id: Date.now() + i, room: phSelectedResident.room, name: phSelectedResident.name, tel: phSelectedResident.tel, type, courier, note: note + (qty > 1 ? ` (${i+1}/${qty})` : ''), status: 'waiting', addedAt: new Date().toISOString(), receivedAt: null, photos: i === 0 ? [...phCapturedPhotos] : [] });
+  save(); renderParcels(); updateStats(); phStopCamera(); closePhotoModal();
+  toast(`📷 บันทึกพัสดุ ${phSelectedResident.room} + ${phCapturedPhotos.length} รูปแล้ว`, 'success');
+}
+function phResetAll() {
+  phStopCamera(); phCapturedPhotos = []; phSelectedResident = null; phCurrentStep = 1;
+  document.getElementById('ph-room').value = ''; document.getElementById('ph-qty').value = 1; document.getElementById('ph-note').value = '';
+  document.getElementById('ph-room-sug').style.display = 'none'; document.getElementById('ph-resident-preview').classList.remove('show');
+  document.getElementById('btn-ph-next').disabled = true; document.getElementById('btn-ph-save').disabled = true;
+  document.getElementById('ph-add-more-btn').style.display = 'none'; document.getElementById('ph-cam-placeholder').style.display = 'block';
+  document.getElementById('ph-label-live').classList.remove('show'); document.getElementById('ph-guides').style.display = 'none';
+  document.getElementById('ph-ctrl-start').style.display = 'flex'; document.getElementById('ph-ctrl-live').style.display = 'none';
+  document.getElementById('ph-strip').querySelectorAll('.photo-thumb').forEach(el => el.remove());
+  phGoStep(1);
+}
+
+function openLightbox(src, info) { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox-info').textContent = info || ''; document.getElementById('lightbox').classList.add('open'); }
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+document.getElementById('photo-modal').addEventListener('click', function(e) { if (e.target === this) closePhotoModal(); });
+document.addEventListener('click', function(e) { if (!e.target.closest('.pf-group')) { const sug = document.getElementById('ph-room-sug'); if (sug) sug.style.display = 'none'; } });
+
+// QR SCAN
+let qrStream = null;
+let qrScanInterval = null;
+let qrSelectedResident = null;
+let qrSuggestIdx = -1;
+
+function openQRScan() { document.getElementById('qr-modal').style.display = 'flex'; qrResetForm(); }
+function closeQRScan() { stopCamera(); qrStopPhotoCamera(); document.getElementById('qr-modal').style.display = 'none'; }
+
+async function startCamera() {
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const video = document.getElementById('qr-video'); video.srcObject = qrStream; video.style.display = 'block'; video.play();
+    document.getElementById('qr-cam-placeholder').style.display = 'none'; document.getElementById('qr-overlay').style.display = 'flex';
+    document.getElementById('btn-cam-start').style.display = 'none'; document.getElementById('btn-cam-stop').style.display = 'block';
+    startQRDecoding();
+  } catch(e) { toast('ไม่สามารถเปิดกล้องได้: ' + e.message, 'error'); }
+}
+function stopCamera() {
+  if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  clearInterval(qrScanInterval);
+  const video = document.getElementById('qr-video'); video.style.display = 'none';
+  document.getElementById('qr-cam-placeholder').style.display = 'block'; document.getElementById('qr-overlay').style.display = 'none';
+  document.getElementById('btn-cam-start').style.display = 'block'; document.getElementById('btn-cam-stop').style.display = 'none';
+}
+function startQRDecoding() {
+  const video = document.getElementById('qr-video'); const canvas = document.getElementById('qr-canvas'); const ctx = canvas.getContext('2d');
+  qrScanInterval = setInterval(() => {
+    if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight; ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if ('BarcodeDetector' in window) new BarcodeDetector({ formats: ['qr_code'] }).detect(canvas).then(codes => { if (codes.length > 0) handleQRResult(codes[0].rawValue); }).catch(() => {});
+  }, 300);
+}
+function handleQRResult(text) {
+  clearInterval(qrScanInterval); stopCamera();
+  const banner = document.getElementById('qr-result-banner'); document.getElementById('qr-result-text').textContent = 'สแกนได้: ' + text; banner.style.display = 'flex';
+  const roomMatch = text.match(/\b138\/\d{3}\b/) || text.match(/\b\d{3}\b/);
+  if (roomMatch) {
+    const roomInput = document.getElementById('qr-room-input'); roomInput.value = roomMatch[0].includes('138/') ? roomMatch[0] : '138/' + roomMatch[0];
+    onQRRoomInput(); const exact = RESIDENTS.find(r => r.room === roomInput.value); if (exact) qrSelectResident(exact);
+  } else { document.getElementById('qr-room-input').value = text; onQRRoomInput(); }
+  toast('📋 สแกน QR สำเร็จ', 'success');
+}
+function onQRRoomInput() {
+  const q = document.getElementById('qr-room-input').value.trim().toLowerCase();
+  const sug = document.getElementById('qr-room-suggestions');
+  qrSelectedResident = null; updateQRPreview(null); document.getElementById('btn-qr-submit').disabled = true;
+  if (!q) { sug.style.display = 'none'; return; }
+  const matches = RESIDENTS.filter(r => r.room.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { sug.style.display = 'none'; return; }
+  sug.innerHTML = matches.map((r, i) => `<div class="room-suggestion-item" onmousedown="qrSelectResident(${JSON.stringify(r).replace(/"/g,'&quot;')})" data-idx="${i}"><span class="sug-room">${r.room}</span><span class="sug-name">${r.name}</span></div>`).join('');
+  sug.style.display = 'block'; qrSuggestIdx = -1;
+  const exact = RESIDENTS.find(r => r.room.toLowerCase() === q); if (exact) qrSelectResident(exact);
+}
+function onQRRoomKey(e) {
+  const sug = document.getElementById('qr-room-suggestions'); const items = sug.querySelectorAll('.room-suggestion-item');
+  if (e.key === 'ArrowDown') { qrSuggestIdx = Math.min(qrSuggestIdx + 1, items.length - 1); highlightSug(items); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { qrSuggestIdx = Math.max(qrSuggestIdx - 1, 0); highlightSug(items); e.preventDefault(); }
+  else if (e.key === 'Enter' && qrSuggestIdx >= 0 && items[qrSuggestIdx]) items[qrSuggestIdx].dispatchEvent(new Event('mousedown'));
+  else if (e.key === 'Escape') sug.style.display = 'none';
+}
+function highlightSug(items) { items.forEach((el, i) => el.style.background = i === qrSuggestIdx ? 'rgba(124,107,255,0.18)' : ''); if (items[qrSuggestIdx]) items[qrSuggestIdx].scrollIntoView({ block: 'nearest' }); }
+function qrSelectResident(r) { qrSelectedResident = r; document.getElementById('qr-room-input').value = r.room; document.getElementById('qr-room-suggestions').style.display = 'none'; updateQRPreview(r); document.getElementById('btn-qr-submit').disabled = false; }
+function updateQRPreview(r) {
+  const el = document.getElementById('qr-resident-preview');
+  if (!r) { el.classList.remove('show'); return; }
+  el.classList.add('show'); document.getElementById('qr-prev-room').textContent = r.room; document.getElementById('qr-prev-name').textContent = r.name; document.getElementById('qr-prev-tel').textContent = r.tel || '';
+}
+function changeQty(d) { const el = document.getElementById('qr-qty'); el.value = Math.max(1, Math.min(99, parseInt(el.value || 1) + d)); }
+function clampQty() { const el = document.getElementById('qr-qty'); let v = parseInt(el.value); if (isNaN(v) || v < 1) v = 1; if (v > 99) v = 99; el.value = v; }
+function submitQRParcel() {
+  if (!qrSelectedResident) { toast('กรุณาเลือกห้องก่อน', 'error'); return; }
+  const qty = parseInt(document.getElementById('qr-qty').value) || 1;
+  const type = document.getElementById('qr-type').value; const courier = document.getElementById('qr-courier').value; const note = document.getElementById('qr-note').value.trim();
+  for (let i = 0; i < qty; i++) parcels.unshift({ id: Date.now() + i, room: qrSelectedResident.room, name: qrSelectedResident.name, tel: qrSelectedResident.tel, type, courier, note: note + (qty > 1 ? ` (${i+1}/${qty})` : ''), status: 'waiting', addedAt: new Date().toISOString(), receivedAt: null, photos: i === 0 ? [...qrPhotos] : [] });
+  save(); renderParcels(); updateStats();
+  document.getElementById('qr-ok-room').textContent = qrSelectedResident.room; document.getElementById('qr-ok-name').textContent = qrSelectedResident.name; document.getElementById('qr-ok-qty').textContent = `บันทึก ${qty} ชิ้น • ${type}${qrPhotos.length > 0 ? ` • 📷 ${qrPhotos.length} รูป` : ''}`;
+  const overlay = document.getElementById('qr-success'); overlay.style.display = 'flex';
+  setTimeout(() => { if (overlay.style.display === 'flex') qrResetForm(); }, 4000);
+}
+function qrResetForm() {
+  document.getElementById('qr-success').style.display = 'none'; document.getElementById('qr-room-input').value = ''; document.getElementById('qr-qty').value = 1; document.getElementById('qr-note').value = '';
+  document.getElementById('qr-result-banner').style.display = 'none'; document.getElementById('qr-room-suggestions').style.display = 'none'; document.getElementById('btn-qr-submit').disabled = true;
+  qrSelectedResident = null; updateQRPreview(null);
+  qrStopPhotoCamera(); qrPhotos = []; qrRenderPhotoStrip();
+}
+
+// QR Photo functions
+let qrPhotos = [];
+let qrPhotoStream = null;
+
+async function qrStartPhotoCamera() {
+  try {
+    qrPhotoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const video = document.getElementById('qr-live-video');
+    video.srcObject = qrPhotoStream; video.play();
+    document.getElementById('qr-live-box').style.display = 'block';
+    document.getElementById('qr-live-controls').style.display = 'flex';
+    document.getElementById('qr-photo-btn-row').style.display = 'none';
+  } catch(e) { toast('ไม่สามารถเปิดกล้องได้: ' + e.message, 'error'); }
+}
+
+function qrStopPhotoCamera() {
+  if (qrPhotoStream) { qrPhotoStream.getTracks().forEach(t => t.stop()); qrPhotoStream = null; }
+  document.getElementById('qr-live-box').style.display = 'none';
+  document.getElementById('qr-live-controls').style.display = 'none';
+  document.getElementById('qr-photo-btn-row').style.display = 'flex';
+}
+
+function qrSnap() {
+  const video = document.getElementById('qr-live-video');
+  const canvas = document.getElementById('qr-live-canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0);
+  // Stamp label
+  if (qrSelectedResident) {
+    const h = canvas.height; const w = canvas.width;
+    const grad = ctx.createLinearGradient(0, h*0.6, 0, h); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+    ctx.fillStyle = grad; ctx.fillRect(0, h*0.6, w, h*0.4);
+    const scale = w / 600;
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(24*scale)}px monospace`; ctx.fillText(qrSelectedResident.room, 18*scale, h - 48*scale);
+    ctx.font = `${Math.round(14*scale)}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(qrSelectedResident.name, 18*scale, h - 28*scale);
+    const now = new Date().toLocaleString('th-TH', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+    ctx.font = `${Math.round(11*scale)}px monospace`; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(now, 18*scale, h - 10*scale);
+  }
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const sh = document.getElementById('qr-shutter'); sh.classList.add('flash'); setTimeout(() => sh.classList.remove('flash'), 100);
+  qrPhotos.push(dataUrl); qrRenderPhotoStrip();
+  qrStopPhotoCamera();
+}
+
+function qrPhotoFileUpload(e) {
+  Array.from(e.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new window.Image(); img.onload = () => {
+        const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+        if (qrSelectedResident) {
+          const h = canvas.height; const w = canvas.width;
+          const grad = ctx.createLinearGradient(0, h*0.6, 0, h); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+          ctx.fillStyle = grad; ctx.fillRect(0, h*0.6, w, h*0.4);
+          const scale = w / 600;
+          ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(24*scale)}px monospace`; ctx.fillText(qrSelectedResident.room, 18*scale, h - 48*scale);
+          ctx.font = `${Math.round(14*scale)}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(qrSelectedResident.name, 18*scale, h - 28*scale);
+          const now = new Date().toLocaleString('th-TH', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+          ctx.font = `${Math.round(11*scale)}px monospace`; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(now, 18*scale, h - 10*scale);
+        }
+        qrPhotos.push(canvas.toDataURL('image/jpeg', 0.85)); qrRenderPhotoStrip();
+      }; img.src = ev.target.result;
+    }; reader.readAsDataURL(file);
+  }); e.target.value = '';
+}
+
+function qrRenderPhotoStrip() {
+  const row = document.getElementById('qr-photo-row');
+  const addBtn = document.getElementById('qr-add-photo-btn');
+  row.querySelectorAll('.qr-photo-thumb').forEach(el => el.remove());
+  qrPhotos.forEach((url, i) => {
+    const div = document.createElement('div'); div.className = 'qr-photo-thumb';
+    div.innerHTML = `<img src="${url}" onclick="openLightbox('${url}','รูปที่ ${i+1}')"><button class="qr-del-btn" onclick="qrDeletePhoto(${i})">✕</button>`;
+    row.insertBefore(div, addBtn);
+  });
+}
+
+function qrDeletePhoto(i) { qrPhotos.splice(i, 1); qrRenderPhotoStrip(); }
+function qrTogglePhotoMenu(e) { document.getElementById('qr-photo-file').click(); }
+document.getElementById('qr-modal').addEventListener('click', function(e) { if (e.target === this) closeQRScan(); });
+document.addEventListener('click', function(e) { if (!e.target.closest('.qr-form-group')) document.getElementById('qr-room-suggestions').style.display = 'none'; });
+
+// Init
+load(); renderRooms(); renderParcels(); updateStats();
+</script>
+</body>
+</html>
